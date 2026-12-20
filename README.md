@@ -6,9 +6,16 @@ KalaSarthi began as a team hackathon project. This repository is a rebuilt, focu
 
 ## Features
 
-- **Artisan Marketplace.** Browse listings by category, search them and sort by price or date. Each product has its own page with the maker's story.
-- **Smart Product Creator.** A three-step flow: upload a photo, record your story, then let AI fill in the details. Google Gemini looks at the photo and the artisan's notes and drafts a title, a buyer-facing description, the maker's story, a Hindi description and tags. Everything stays editable before publishing.
-- **Voice input.** Record the story with one big mic button, and every key field has its own mic. Artisans can speak in Hindi (`hi-IN`) or English (`en-IN`) using the browser's built-in speech recognition, so typing is optional.
+**Product Creator**, a four-step guided flow:
+
+1. **Upload image.** Pick a photo from the gallery or take one with the camera. *Enhance with AI* uses Gemini's image model to improve lighting and background without changing the product. A before/after slider lets you compare, then choose the original or the enhanced photo.
+2. **Record story.** Speak in Hindi or English (or type). The language is detected, *Enhance with AI* turns a few words into a buyer-ready story in the same language, and you finalize either version. Pick a voice and play the story back as audio.
+3. **Fair pricing.** Enter hours spent, your hourly rate, material and other costs, and your margin. KalaSarthi calculates a fair price, shows your profit, and gives pricing tips. Approve it and it fills in the price.
+4. **Product details.** Gemini reads the photo and story and fills in the name, category, English and Hindi descriptions, materials and tags. Save as a draft or publish straight away.
+
+**Inventory.** Stats for products, stock, low stock and drafts. Published, Drafts and Archived tabs, inline stock editing, and a product view where you can publish, unpublish, archive and listen to the story.
+
+**Marketplace.** Buyers browse published products by category, search and sort them, and open a product page with the maker's story, which they can also listen to.
 
 ## Tech stack
 
@@ -16,7 +23,7 @@ KalaSarthi began as a team hackathon project. This repository is a rebuilt, focu
 - Tailwind CSS 4 with shadcn/ui components and lucide icons
 - [Google Gemini API](https://ai.google.dev) via `@google/genai`, called only from the server
 - Cloud Firestore via `firebase-admin` for saved listings, with an in-memory demo store as a fallback
-- Web Speech API for voice input
+- Web Speech API for voice input and text-to-speech playback
 - Deployed on Vercel
 
 ## Getting started
@@ -40,7 +47,8 @@ Voice input works in Chrome, Edge and Safari. Firefox doesn't support speech rec
 | Name | Required | What it's for |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Yes | AI writer. Get one at [Google AI Studio](https://aistudio.google.com/apikey). |
-| `GEMINI_MODEL` | No | Overrides the Gemini model (default `gemini-3.8-flash`). |
+| `GEMINI_MODEL` | No | Text model for descriptions and stories (default `gemini-3.8-flash`). |
+| `GEMINI_IMAGE_MODEL` | No | Image model for photo enhancement (default `gemini-3.1-flash-image`). |
 | `FIREBASE_PROJECT_ID` | No | Firestore project for saved listings. |
 | `FIREBASE_CLIENT_EMAIL` | No | Service account email. |
 | `FIREBASE_PRIVATE_KEY` | No | Service account private key. Paste it with `\n` line breaks. |
@@ -61,19 +69,28 @@ To keep listings between deploys, create a Firebase project, enable Cloud Firest
 src/
   app/
     page.tsx                              dashboard
+    smart-product-creator/page.tsx        4-step product creator
+    inventory/page.tsx                    inventory management
     marketplace/page.tsx                  marketplace with search and filters
     marketplace/products/[id]/page.tsx    product page
-    smart-product-creator/page.tsx        3-step listing creator
-    api/describe/route.ts                 AI writer (Gemini)
-    api/products/route.ts                 create a listing
+    api/enhance-image/route.ts            AI photo enhancement
+    api/enhance-story/route.ts            AI story enhancement
+    api/describe/route.ts                 AI listing details
+    api/products/route.ts                 create a product
+    api/products/[id]/route.ts            update status, stock or price
   components/
+    creator/                              ImageStep, StoryStep, PricingStep, DetailsStep
+    inventory/                            InventoryView
+    marketplace/                          MarketplaceView, ProductCard
     ui/                                   shadcn/ui components
-    marketplace/                          ProductCard, MarketplaceView
-    smart-product-creator.tsx             creator wizard
-    sidebar-nav.tsx, header.tsx           app shell
-  hooks/use-speech-recognition.ts         browser voice input
-  lib/                                    store (Firestore or demo), Gemini client, validation
+  hooks/                                  speech recognition, speech synthesis, toasts
+  lib/                                    store (Firestore or demo), Gemini client, validation, pricing
 ```
+
+## Notes
+
+- There is no login yet: anyone with the link can use the seller tools, so treat a public deploy as a demo.
+- Voice recording works in Chrome, Edge and Safari. Audio playback uses the voices installed on the device.
 
 ## Scripts
 
