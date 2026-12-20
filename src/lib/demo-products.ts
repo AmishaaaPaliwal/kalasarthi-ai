@@ -3,8 +3,11 @@ import type { Product } from "./types";
 const img = (id: string) => `https://images.unsplash.com/${id}?w=400&h=400&fit=crop`;
 const day = (d: number) => Date.UTC(2026, 11, d);
 
+type DemoSeed = Omit<Product, "stock" | "status" | "storyLanguage" | "materials" | "updatedAt"> &
+  Partial<Pick<Product, "stock" | "status" | "materials">>;
+
 /** Sample listings shown when no database is configured, so the app runs out of the box. */
-export const demoProducts: Product[] = [
+const seeds: DemoSeed[] = [
   {
     id: "demo-blue-pottery-vase",
     name: "Blue Pottery Vase",
@@ -38,6 +41,7 @@ export const demoProducts: Product[] = [
     descriptionHi:
       "विपरीत ज़री बॉर्डर और भरपूर डिज़ाइन वाले पल्लू के साथ हाथ से बुनी शहतूत रेशम की साड़ी।",
     tags: ["saree", "silk", "handloom"],
+    materials: ["mulberry silk", "zari"],
     imageUrl: img("photo-1583391733956-3750e0ff4e8b"),
     createdAt: day(2),
   },
@@ -118,6 +122,7 @@ export const demoProducts: Product[] = [
       "Saharanpur is known for its wood carving. Suresh cuts and finishes each box by hand and seals it with food-safe oil.",
     descriptionHi: "सात खानों और सरकने वाले ढक्कन वाला हाथ से तराशा शीशम का मसालदान।",
     tags: ["kitchen", "sheesham", "carved"],
+    materials: ["sheesham wood", "food-safe oil"],
     imageUrl: img("photo-1586023492125-27b2c045efd7"),
     createdAt: day(7),
   },
@@ -134,7 +139,18 @@ export const demoProducts: Product[] = [
       "Sunita grinds her own colours from turmeric, indigo and lamp soot, and draws with a bamboo nib, as women in her village have done for generations.",
     descriptionHi: "प्राकृतिक रंगों में हाथ से रंगा दीवार पर टांगने वाला मधुबनी चित्र।",
     tags: ["wall art", "folk art", "natural colours"],
+    materials: ["handmade paper", "natural pigments"],
+    status: "draft",
     imageUrl: img("photo-1578662996442-48f60103fc96"),
     createdAt: day(8),
   },
 ];
+
+export const demoProducts: Product[] = seeds.map((p, i) => ({
+  stock: [4, 2, 6, 3, 1, 5, 8, 2][i % 8],
+  status: "published",
+  storyLanguage: "en-IN",
+  materials: [],
+  updatedAt: p.createdAt,
+  ...p,
+}));

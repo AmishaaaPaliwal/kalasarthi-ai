@@ -1,23 +1,23 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { allow, clientKey } from "@/lib/rate-limit";
+import { jsonError, limited, readJson } from "@/lib/api";
 import { createProduct } from "@/lib/store";
 import { parseNewProduct } from "@/lib/types";
 
 export async function POST(req: Request) {
-  if (!allow(`create:${clientKey(req)}`, 5)) {
-    return NextResponse.json({ error: "Too many listings at once. Please wait a minute." }, { status: 429 });
-  }
+  const tooMany = limited(req, "create", 5);
+  if (tooMany) return tooMany;
 
-  const parsed = parseNewProduct(await req.json().catch(() => null));
-  if (typeof parsed === "string") return NextResponse.json({ error: parsed }, { status: 400 });
+  const parsed = parseNewProduct(await readJson(req));
+  if (typeof parsed === "string") return jsonError(parsed, 400);
 
   try {
     const product = await createProduct(parsed);
-    revalidatePath("/");
-    return NextResponse.json({ id: product.id }, { status: 201 });
+    revalidatePath("/marketplace");
+    revalidatePath("/inventory");
+    return NextResponse.json({ id: product.id, status: product.status }, { status: 201 });
   } catch (err) {
     console.error("create product failed", err);
-    return NextResponse.json({ error: "Could not save the listing. Please try again." }, { status: 500 });
+    return jsonError("Could not save the product. Please try again.", 500);
   }
 }
