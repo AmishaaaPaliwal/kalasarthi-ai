@@ -1,75 +1,48 @@
-import { Suspense } from "react";
-import { connection } from "next/server";
 import Link from "next/link";
-import { ProductCard } from "@/components/ProductCard";
-import { listProducts } from "@/lib/store";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { navItems } from "@/lib/nav";
 
-async function Catalogue() {
-  await connection(); // listings change at runtime, so read them per request
-  const products = await listProducts();
+export default function Dashboard() {
+  const features = navItems.filter((item) => item.path !== "/");
+
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {products.map((p) => (
-        <ProductCard key={p.id} product={p} />
-      ))}
-    </div>
-  );
-}
+    <div className="flex flex-col gap-4 sm:gap-6 lg:gap-8">
+      <div className="px-2 sm:px-0">
+        <h1 className="font-headline text-2xl font-bold leading-tight sm:text-3xl lg:text-4xl">
+          Namaste! <span lang="hi" className="text-primary">नमस्ते</span>
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground sm:mt-2 sm:text-base">
+          Welcome to KalaSarthi. Here are your tools to empower your craft.
+        </p>
+      </div>
 
-function CatalogueSkeleton() {
-  return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-sand" />
-      ))}
-    </div>
-  );
-}
-
-export default function Home() {
-  return (
-    <div className="space-y-12">
-      <section className="grid gap-8 rounded-3xl bg-sand px-6 py-10 md:grid-cols-[1.4fr_1fr] md:px-10">
-        <div className="space-y-4">
-          <h1 className="font-serif text-4xl leading-tight md:text-5xl">
-            Handmade in India, <span className="text-clay">listed in a minute.</span>
-          </h1>
-          <p className="max-w-xl text-lg text-ink/70">
-            Artisans take a photo and say a few words, in Hindi or English. KalaSarthi writes the
-            listing in both languages, ready for buyers.
-          </p>
-          <Link
-            href="/sell"
-            className="inline-block rounded-full bg-clay px-6 py-3 font-medium text-white hover:bg-clay-dark"
-          >
-            List your first product
-          </Link>
-        </div>
-        <ol className="space-y-3 self-center text-ink/80">
-          {[
-            ["📷", "Add a photo of your product"],
-            ["🎙️", "Speak the details, or type them"],
-            ["✨", "AI writes the title, story and Hindi copy"],
-          ].map(([icon, text], i) => (
-            <li key={text} className="flex items-center gap-3 rounded-xl bg-paper px-4 py-3">
-              <span className="text-xl" aria-hidden>
-                {icon}
-              </span>
-              <span>
-                <span className="mr-1 font-medium text-clay">{i + 1}.</span>
-                {text}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="space-y-5">
-        <h2 className="font-serif text-2xl">Latest from our artisans</h2>
-        <Suspense fallback={<CatalogueSkeleton />}>
-          <Catalogue />
-        </Suspense>
-      </section>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-6 xl:grid-cols-4">
+        {features.map((feature) => (
+          <Card key={feature.path} className="flex flex-col transition-shadow hover:shadow-lg">
+            <CardHeader className="pb-3 sm:pb-4">
+              <div className="flex items-center gap-3 sm:gap-4">
+                <feature.icon className={`size-6 shrink-0 sm:size-8 ${feature.color}`} />
+                <CardTitle className="font-headline text-sm leading-tight sm:text-base">
+                  {feature.label}
+                </CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="flex-1 pb-3 pt-0 sm:pb-4">
+              <CardDescription className="text-xs leading-relaxed sm:text-sm">{feature.description}</CardDescription>
+            </CardContent>
+            <div className="p-3 pt-0 sm:p-4 lg:p-6">
+              <Button asChild variant="outline" className="h-8 w-full text-xs sm:h-9 sm:text-sm">
+                <Link href={feature.path}>
+                  <span className="truncate">Open</span>
+                  <ArrowRight className="ml-1 h-3 w-3 shrink-0 sm:ml-2 sm:h-4 sm:w-4" />
+                </Link>
+              </Button>
+            </div>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }

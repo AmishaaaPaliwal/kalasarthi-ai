@@ -1,6 +1,6 @@
 import "server-only";
 import { GoogleGenAI, Type } from "@google/genai";
-import type { GeneratedCopy } from "./types";
+import { CATEGORIES, type Category, type GeneratedCopy } from "./types";
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 
@@ -16,12 +16,13 @@ const schema = {
   type: Type.OBJECT,
   properties: {
     name: { type: Type.STRING, description: "Short product title, max 8 words" },
+    category: { type: Type.STRING, enum: [...CATEGORIES], description: "Best matching category" },
     description: { type: Type.STRING, description: "2-3 sentence buyer-facing description in English" },
     story: { type: Type.STRING, description: "2-3 sentences on the craft tradition and the maker" },
     descriptionHi: { type: Type.STRING, description: "The description translated into natural Hindi" },
     tags: { type: Type.ARRAY, items: { type: Type.STRING }, description: "3-6 short lowercase tags" },
   },
-  required: ["name", "description", "story", "descriptionHi", "tags"],
+  required: ["name", "category", "description", "story", "descriptionHi", "tags"],
 };
 
 export type DescribeInput = {
@@ -60,6 +61,7 @@ export async function writeProductCopy(input: DescribeInput): Promise<GeneratedC
   const parsed = JSON.parse(res.text ?? "{}") as Partial<GeneratedCopy>;
   return {
     name: parsed.name ?? "",
+    category: CATEGORIES.includes(parsed.category as Category) ? (parsed.category as Category) : "handicrafts",
     description: parsed.description ?? "",
     story: parsed.story ?? "",
     descriptionHi: parsed.descriptionHi ?? "",

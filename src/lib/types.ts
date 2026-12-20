@@ -1,7 +1,11 @@
+export const CATEGORIES = ["textiles", "jewelry", "pottery", "handicrafts", "metalwork", "woodwork"] as const;
+export type Category = (typeof CATEGORIES)[number];
+
 export type Product = {
   id: string;
   name: string;
   artisanName: string;
+  category: Category;
   craft: string;
   region: string;
   price: number; // in rupees
@@ -18,6 +22,7 @@ export type NewProduct = Omit<Product, "id" | "createdAt">;
 /** What the AI writer returns for a product photo + notes. */
 export type GeneratedCopy = {
   name: string;
+  category: Category;
   description: string;
   story: string;
   descriptionHi: string;
@@ -39,6 +44,9 @@ export function parseNewProduct(body: unknown): NewProduct | string {
   const product: NewProduct = {
     name: str(b.name, 120),
     artisanName: str(b.artisanName, 80),
+    category: (CATEGORIES as readonly string[]).includes(b.category as string)
+      ? (b.category as Category)
+      : "handicrafts",
     craft: str(b.craft, 80),
     region: str(b.region, 80),
     price: Number(b.price),
@@ -53,7 +61,6 @@ export function parseNewProduct(body: unknown): NewProduct | string {
 
   if (!product.name) return "Please add a product name.";
   if (!product.artisanName) return "Please add the artisan's name.";
-  if (!product.craft) return "Please add the craft.";
   if (!Number.isFinite(product.price) || product.price <= 0 || product.price > PRICE_MAX)
     return "Please add a price between ₹1 and ₹10,00,000.";
   if (!/^data:image\/(jpeg|png|webp);base64,/.test(product.imageUrl))
