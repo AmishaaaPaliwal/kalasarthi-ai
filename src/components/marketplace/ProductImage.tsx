@@ -14,8 +14,8 @@ export function ProductImage({ src, alt, className }: { src: string; alt: string
 
   if (!src || failed) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-orange-50 to-amber-100">
-        <Package className="h-12 w-12 text-orange-300 sm:h-16 sm:w-16" />
+      <div className="flex h-full w-full items-center justify-center bg-secondary">
+        <Package className="h-12 w-12 text-primary/40 sm:h-16 sm:w-16" />
       </div>
     );
   }
