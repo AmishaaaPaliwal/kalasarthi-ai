@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans, Playfair_Display, PT_Sans } from "next/font/google";
+import { Inter, Noto_Sans, Playfair_Display } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
 import "./globals.css";
 
-const ptSans = PT_Sans({ variable: "--font-pt-sans", subsets: ["latin"], weight: ["400", "700"] });
-const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"] });
-// Used only for prices and Hindi text (see globals.css): PT Sans lacks a proper ₹ and Devanagari.
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"], style: ["normal", "italic"] });
+// Used for Hindi text (see globals.css).
 const notoDevanagari = Noto_Sans({ variable: "--font-noto-deva", subsets: ["latin", "devanagari"], preload: false });
 
 export const metadata: Metadata = {
@@ -20,11 +20,11 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: "#E07A5F" };
+export const viewport: Viewport = { themeColor: "#E07258" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${ptSans.variable} ${playfair.variable} ${notoDevanagari.variable}`}>
+    <html lang="en" className={`${inter.variable} ${playfair.variable} ${notoDevanagari.variable}`}>
       <body className="font-body antialiased">
         <AppShell>{children}</AppShell>
       </body>

@@ -4,39 +4,41 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: 43 56% 92%; /* #F2E8D5 */
-  --foreground: 222.2 84% 4.9%;
-  --card: 43 56% 92%;
-  --card-foreground: 222.2 84% 4.9%;
-  --popover: 43 56% 92%;
-  --popover-foreground: 222.2 84% 4.9%;
-  --primary: 15 69% 62%; /* #E07A5F */
-  --primary-foreground: 210 40% 98%;
-  --secondary: 43 56% 92%;
-  --secondary-foreground: 222.2 47.4% 11.2%;
-  --muted: 43 33% 85%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --accent: 43 33% 85%; /* #D8C3A3 */
-  --accent-foreground: 222.2 47.4% 11.2%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 15 50% 85%;
-  --input: 15 50% 85%;
-  --ring: 15 69% 62%;
-  --radius: 0.5rem;
-  --sidebar-background: 15 25% 35%; /* darker, desaturated terracotta */
-  --sidebar-foreground: 43 56% 92%;
-  --sidebar-primary: 43 56% 92%;
-  --sidebar-primary-foreground: 15 25% 35%;
-  --sidebar-accent: 15 45% 55%;
-  --sidebar-accent-foreground: 43 56% 92%;
-  --sidebar-border: 15 35% 45%;
-  --sidebar-ring: 43 56% 92%;
+  /* Cream, terracotta and mint */
+  --background: 30 64% 97%; /* #FCF7F2 cream */
+  --foreground: 21 20% 14%; /* #2A211C espresso */
+  --card: 30 100% 99%;
+  --card-foreground: 21 20% 14%;
+  --popover: 30 100% 99%;
+  --popover-foreground: 21 20% 14%;
+  --primary: 12 69% 61%; /* #E07258 terracotta */
+  --primary-foreground: 30 100% 99%;
+  --secondary: 32 41% 92%; /* #F3EBE2 beige */
+  --secondary-foreground: 21 30% 22%;
+  --muted: 32 41% 92%;
+  --muted-foreground: 24 10% 39%;
+  --accent: 145 38% 91%; /* #DFF0E6 mint */
+  --accent-foreground: 150 43% 21%;
+  --success: 150 45% 36%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 30 100% 99%;
+  --border: 30 33% 89%;
+  --input: 30 33% 86%;
+  --ring: 12 69% 61%;
+  --radius: 0.75rem;
+  --sidebar-background: 31 44% 93%; /* beige */
+  --sidebar-foreground: 21 30% 22%; /* brown */
+  --sidebar-primary: 12 69% 61%;
+  --sidebar-primary-foreground: 30 100% 99%;
+  --sidebar-accent: 31 40% 87%;
+  --sidebar-accent-foreground: 21 30% 18%;
+  --sidebar-border: 30 33% 86%;
+  --sidebar-ring: 12 69% 61%;
 }
 
 @theme inline {
-  --font-body: var(--font-pt-sans), "Segoe UI", "Noto Sans", system-ui, sans-serif;
-  --font-sans: var(--font-pt-sans), "Segoe UI", "Noto Sans", system-ui, sans-serif;
+  --font-body: var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--font-inter), "Segoe UI", system-ui, sans-serif;
   --font-headline: var(--font-playfair), serif;
 
   --color-background: hsl(var(--background));
@@ -53,6 +55,7 @@
   --color-muted-foreground: hsl(var(--muted-foreground));
   --color-accent: hsl(var(--accent));
   --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-success: hsl(var(--success));
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
   --color-border: hsl(var(--border));
@@ -80,10 +83,9 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
-  /* PT Sans has no proper ₹ glyph and no Devanagari, so prices and Hindi use Noto Sans. */
-  :lang(hi),
-  .font-price {
-    font-family: var(--font-noto-deva), var(--font-pt-sans), sans-serif;
+  /* Hindi text uses Noto Sans, which has full Devanagari support. */
+  :lang(hi) {
+    font-family: var(--font-noto-deva), var(--font-inter), sans-serif;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
