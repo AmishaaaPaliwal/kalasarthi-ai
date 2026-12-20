@@ -2,16 +2,18 @@
 
 A marketplace helper for Indian artisans. An artisan takes a photo of their product, speaks or types a few details in Hindi or English, and KalaSarthi writes a ready-to-publish listing in both languages.
 
+KalaSarthi began as a team hackathon project. This repository is a rebuilt, focused version that keeps the original look and feel.
+
 ## Features
 
-- **Product listings.** Add a product with a photo, craft, region and price. Listings appear in a public catalogue with their own product pages.
-- **AI-written descriptions.** Google Gemini looks at the photo and the artisan's notes and drafts a title, a buyer-facing description, the maker's story, a Hindi description and tags. Everything stays editable before publishing.
-- **Voice input.** Every key field has a mic button. Artisans can speak in Hindi (`hi-IN`) or English (`en-IN`) using the browser's built-in speech recognition, so typing is optional.
+- **Artisan Marketplace.** Browse listings by category, search them and sort by price or date. Each product has its own page with the maker's story.
+- **Smart Product Creator.** A three-step flow: upload a photo, record your story, then let AI fill in the details. Google Gemini looks at the photo and the artisan's notes and drafts a title, a buyer-facing description, the maker's story, a Hindi description and tags. Everything stays editable before publishing.
+- **Voice input.** Record the story with one big mic button, and every key field has its own mic. Artisans can speak in Hindi (`hi-IN`) or English (`en-IN`) using the browser's built-in speech recognition, so typing is optional.
 
 ## Tech stack
 
 - [Next.js 16](https://nextjs.org) (App Router, Cache Components) with TypeScript
-- Tailwind CSS 4
+- Tailwind CSS 4 with shadcn/ui components and lucide icons
 - [Google Gemini API](https://ai.google.dev) via `@google/genai`, called only from the server
 - Cloud Firestore via `firebase-admin` for saved listings, with an in-memory demo store as a fallback
 - Web Speech API for voice input
@@ -58,13 +60,19 @@ To keep listings between deploys, create a Firebase project, enable Cloud Firest
 ```
 src/
   app/
-    page.tsx                 catalogue
-    products/[id]/page.tsx   product page
-    sell/page.tsx            listing form
-    api/describe/route.ts    AI writer (Gemini)
-    api/products/route.ts    create a listing
-  components/                ProductCard, SellForm, VoiceButton
-  lib/                       store (Firestore or demo), Gemini client, validation
+    page.tsx                              dashboard
+    marketplace/page.tsx                  marketplace with search and filters
+    marketplace/products/[id]/page.tsx    product page
+    smart-product-creator/page.tsx        3-step listing creator
+    api/describe/route.ts                 AI writer (Gemini)
+    api/products/route.ts                 create a listing
+  components/
+    ui/                                   shadcn/ui components
+    marketplace/                          ProductCard, MarketplaceView
+    smart-product-creator.tsx             creator wizard
+    sidebar-nav.tsx, header.tsx           app shell
+  hooks/use-speech-recognition.ts         browser voice input
+  lib/                                    store (Firestore or demo), Gemini client, validation
 ```
 
 ## Scripts
