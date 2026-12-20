@@ -1,16 +1,109 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-@theme inline {
-  --color-paper: #fbf7f1;
-  --color-ink: #2a1d14;
-  --color-clay: #b4532a;
-  --color-clay-dark: #8f3f1e;
-  --color-sand: #efe4d4;
-  --font-sans: var(--font-geist-sans);
-  --font-serif: var(--font-fraunces);
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: 43 56% 92%; /* #F2E8D5 */
+  --foreground: 222.2 84% 4.9%;
+  --card: 43 56% 92%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 43 56% 92%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --primary: 15 69% 62%; /* #E07A5F */
+  --primary-foreground: 210 40% 98%;
+  --secondary: 43 56% 92%;
+  --secondary-foreground: 222.2 47.4% 11.2%;
+  --muted: 43 33% 85%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 43 33% 85%; /* #D8C3A3 */
+  --accent-foreground: 222.2 47.4% 11.2%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 15 50% 85%;
+  --input: 15 50% 85%;
+  --ring: 15 69% 62%;
+  --radius: 0.5rem;
+  --sidebar-background: 15 25% 35%; /* darker, desaturated terracotta */
+  --sidebar-foreground: 43 56% 92%;
+  --sidebar-primary: 43 56% 92%;
+  --sidebar-primary-foreground: 15 25% 35%;
+  --sidebar-accent: 15 45% 55%;
+  --sidebar-accent-foreground: 43 56% 92%;
+  --sidebar-border: 15 35% 45%;
+  --sidebar-ring: 43 56% 92%;
 }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
+@theme inline {
+  --font-body: var(--font-pt-sans), "Segoe UI", "Noto Sans", system-ui, sans-serif;
+  --font-sans: var(--font-pt-sans), "Segoe UI", "Noto Sans", system-ui, sans-serif;
+  --font-headline: var(--font-playfair), serif;
+
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-sidebar: hsl(var(--sidebar-background));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+  /* PT Sans has no proper ₹ glyph and no Devanagari, so prices and Hindi use Noto Sans. */
+  :lang(hi),
+  .font-price {
+    font-family: var(--font-noto-deva), var(--font-pt-sans), sans-serif;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@utility marketplace-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 1rem;
+  grid-auto-rows: max-content;
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (width >= 80rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }

@@ -1,38 +1,32 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { Fraunces, Geist } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Noto_Sans, Playfair_Display, PT_Sans } from "next/font/google";
+import { AppShell } from "@/components/layout/AppShell";
 import "./globals.css";
 
-const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"] });
+const ptSans = PT_Sans({ variable: "--font-pt-sans", subsets: ["latin"], weight: ["400", "700"] });
+const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"] });
+// Used only for prices and Hindi text (see globals.css): PT Sans lacks a proper ₹ and Devanagari.
+const notoDevanagari = Noto_Sans({ variable: "--font-noto-deva", subsets: ["latin", "devanagari"], preload: false });
 
 export const metadata: Metadata = {
-  title: { default: "KalaSarthi", template: "%s · KalaSarthi" },
-  description:
-    "Handmade products from Indian artisans, with listings written by AI from a photo and a few spoken words.",
+  title: { default: "KalaSarthi - Your Artisan Digital Twin", template: "%s · KalaSarthi" },
+  description: "AI-Powered Marketplace-as-a-Service to empower artisans.",
+  icons: { icon: "/icon-192x192.svg", apple: "/icon-192x192.svg" },
+  openGraph: {
+    type: "website",
+    siteName: "KalaSarthi",
+    title: "KalaSarthi - Your Artisan Digital Twin",
+    description: "AI-Powered Marketplace-as-a-Service to empower artisans.",
+  },
 };
+
+export const viewport: Viewport = { themeColor: "#E07A5F" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geist.variable} ${fraunces.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">
-        <header className="border-b border-sand bg-paper/90 backdrop-blur">
-          <nav className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-            <Link href="/" className="font-serif text-2xl font-semibold text-clay-dark">
-              KalaSarthi
-            </Link>
-            <Link
-              href="/sell"
-              className="rounded-full bg-clay px-4 py-2 text-sm font-medium text-white hover:bg-clay-dark"
-            >
-              List a product
-            </Link>
-          </nav>
-        </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">{children}</main>
-        <footer className="border-t border-sand py-6 text-center text-sm text-ink/60">
-          KalaSarthi · a marketplace helper for Indian artisans
-        </footer>
+    <html lang="en" className={`${ptSans.variable} ${playfair.variable} ${notoDevanagari.variable}`}>
+      <body className="font-body antialiased">
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );
