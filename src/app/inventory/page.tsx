@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { InventoryView } from "@/components/inventory/InventoryView";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getUser } from "@/lib/auth/session";
 import { instagramConfigured } from "@/lib/instagram";
 import { listProducts } from "@/lib/store";
 import { STATUSES, type ProductStatus } from "@/lib/types";
@@ -11,7 +13,9 @@ export const metadata: Metadata = { title: "Inventory" };
 
 async function Inventory({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
-  const [params, products] = await Promise.all([searchParams, listProducts()]);
+  const user = await getUser();
+  if (!user) redirect("/login?next=/inventory");
+  const [params, products] = await Promise.all([searchParams, listProducts({ ownerId: user.uid })]);
   const tab = (STATUSES as readonly string[]).includes(params.tab as string) ? (params.tab as ProductStatus) : "published";
   const open = typeof params.open === "string" ? params.open : null;
   return <InventoryView key={`${tab}-${open}`} initialProducts={products} initialTab={tab} initialOpen={open} instagramConnected={instagramConfigured()} />;

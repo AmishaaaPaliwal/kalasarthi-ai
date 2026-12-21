@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth/session";
 import { revalidatePath } from "next/cache";
 import { jsonError, limited, readJson } from "@/lib/api";
 import { parseKhataEntry } from "@/lib/khata";
@@ -7,6 +8,8 @@ import { addEntry } from "@/lib/khata-store";
 export async function POST(req: Request) {
   const tooMany = limited(req, "khata", 30);
   if (tooMany) return tooMany;
+  const user = await requireUser();
+  if (user instanceof NextResponse) return user;
 
   const input = parseKhataEntry(await readJson(req));
   if (typeof input === "string") return jsonError(input, 400);
@@ -14,7 +17,7 @@ export async function POST(req: Request) {
   delete input.productId;
 
   try {
-    const entry = await addEntry(input);
+    const entry = await addEntry(input, user.uid);
     revalidatePath("/digital-khata");
     return NextResponse.json(entry, { status: 201 });
   } catch (err) {

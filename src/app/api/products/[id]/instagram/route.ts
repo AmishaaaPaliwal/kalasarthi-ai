@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth/session";
 import { revalidatePath } from "next/cache";
 import { jsonError, limited, readJson, text } from "@/lib/api";
 import { InstagramError, instagramConfigured, postPhoto } from "@/lib/instagram";
@@ -21,6 +22,8 @@ function publicImageUrl(req: Request, id: string, imageUrl: string) {
 export async function POST(req: Request, ctx: RouteContext<"/api/products/[id]/instagram">) {
   const tooMany = limited(req, "instagram", 5);
   if (tooMany) return tooMany;
+  const user = await requireUser();
+  if (user instanceof NextResponse) return user;
   if (!instagramConfigured()) {
     return jsonError("Instagram isn't connected yet. Use the share kit, or add the Instagram keys on the server.", 501);
   }
@@ -30,7 +33,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/products/[id]/i
   if (!caption) return jsonError("Please write a caption first.", 400);
 
   const product = await getProduct(id);
-  if (!product) return jsonError("Product not found.", 404);
+  if (!product || product.ownerId !== user.uid) return jsonError("Product not found.", 404);
   if (product.status !== "published") return jsonError("Publish the product before posting it to Instagram.", 409);
 
   const imageUrl = publicImageUrl(req, id, product.imageUrl);
@@ -42,7 +45,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/products/[id]/i
   try {
     const { mediaId, permalink } = await postPhoto(imageUrl, caption);
     const instagram = { mediaId, postedAt: Date.now(), ...(permalink ? { permalink } : {}) };
-    const updated = await updateProduct(id, { instagram });
+    const updated = await updateProduct(id, { instagram }, user.uid);
     revalidatePath("/inventory");
     return NextResponse.json({ product: updated, instagram });
   } catch (err) {

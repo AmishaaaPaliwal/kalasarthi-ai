@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowRight, Camera, IndianRupee, Mic, Sparkles } from "lucide-react";
 import { ProductImage } from "@/components/marketplace/ProductImage";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getUser } from "@/lib/auth/session";
 import { navItems } from "@/lib/nav";
 import { listProducts } from "@/lib/store";
 
@@ -17,7 +19,9 @@ const steps = [
 
 async function Stats() {
   await connection();
-  const products = await listProducts();
+  const user = await getUser();
+  if (!user) redirect("/login");
+  const products = await listProducts({ ownerId: user.uid });
   const published = products.filter((p) => p.status === "published");
   const drafts = products.filter((p) => p.status === "draft").length;
   const stock = products.filter((p) => p.status !== "archived").reduce((n, p) => n + p.stock, 0);

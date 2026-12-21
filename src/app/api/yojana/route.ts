@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth/session";
 import { aiFailure, jsonError, limited, readJson, text } from "@/lib/api";
 import { answerSchemeQuestion } from "@/lib/gemini";
 import { describeProfile, parseProfile, schemeFacts } from "@/lib/schemes";
@@ -6,6 +7,8 @@ import { describeProfile, parseProfile, schemeFacts } from "@/lib/schemes";
 export async function POST(req: Request) {
   const tooMany = limited(req, "yojana", 10);
   if (tooMany) return tooMany;
+  const user = await requireUser();
+  if (user instanceof NextResponse) return user;
 
   const body = await readJson(req);
   const question = text(body?.question, 500).trim();

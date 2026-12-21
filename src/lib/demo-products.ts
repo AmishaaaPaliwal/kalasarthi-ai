@@ -1,9 +1,10 @@
+import { DEMO_UID } from "./auth/config";
 import type { Product } from "./types";
 
 const img = (id: string) => `https://images.unsplash.com/${id}?w=400&h=400&fit=crop`;
 const day = (d: number) => Date.UTC(2026, 11, d);
 
-type DemoSeed = Omit<Product, "stock" | "status" | "storyLanguage" | "materials" | "updatedAt"> &
+type DemoSeed = Omit<Product, "ownerId" | "stock" | "status" | "storyLanguage" | "materials" | "updatedAt"> &
   Partial<Pick<Product, "stock" | "status" | "materials">>;
 
 /** Sample listings shown when no database is configured, so the app runs out of the box. */
@@ -147,6 +148,7 @@ const seeds: DemoSeed[] = [
 ];
 
 export const demoProducts: Product[] = seeds.map((p, i) => ({
+  ownerId: DEMO_UID,
   stock: [4, 2, 6, 3, 1, 5, 8, 2][i % 8],
   status: "published",
   storyLanguage: "en-IN",

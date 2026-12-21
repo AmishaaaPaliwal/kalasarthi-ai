@@ -1,6 +1,7 @@
+import { DEMO_UID } from "./auth/config";
 import { todayISO, type KhataEntry } from "./khata";
 
-type Seed = Omit<KhataEntry, "id" | "createdAt" | "date"> & { daysAgo: number };
+type Seed = Omit<KhataEntry, "id" | "ownerId" | "createdAt" | "date"> & { daysAgo: number };
 
 const seeds: Seed[] = [
   { daysAgo: 1, type: "sale", amount: 2800, quantity: 1, category: "marketplace", note: "Sold on KalaSarthi", productId: "demo-blue-pottery-vase", productName: "Blue Pottery Vase" },
@@ -28,6 +29,6 @@ const seeds: Seed[] = [
 export function demoKhata(now = Date.now()): KhataEntry[] {
   return seeds.map(({ daysAgo, ...rest }, i) => {
     const at = now - daysAgo * 86_400_000;
-    return { ...rest, id: `demo-khata-${i + 1}`, date: todayISO(new Date(at)), createdAt: at };
+    return { ...rest, ownerId: DEMO_UID, id: `demo-khata-${i + 1}`, date: todayISO(new Date(at)), createdAt: at };
   });
 }

@@ -14,6 +14,7 @@ export type Pricing = {
 
 export type Product = {
   id: string;
+  ownerId: string; // uid of the artisan who listed it
   name: string;
   artisanName: string;
   category: Category;
@@ -35,7 +36,7 @@ export type Product = {
   updatedAt: number;
 };
 
-export type NewProduct = Omit<Product, "id" | "createdAt" | "updatedAt">;
+export type NewProduct = Omit<Product, "id" | "ownerId" | "createdAt" | "updatedAt">;
 
 /** What the AI writer returns for a product photo + story. */
 export type GeneratedCopy = {

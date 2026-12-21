@@ -9,6 +9,7 @@ export const EXPENSE_CATEGORIES = ["materials", "tools", "transport", "packaging
 
 export type KhataEntry = {
   id: string;
+  ownerId: string;
   type: EntryType;
   amount: number; // total in rupees
   quantity?: number;
@@ -20,7 +21,7 @@ export type KhataEntry = {
   createdAt: number;
 };
 
-export type NewKhataEntry = Omit<KhataEntry, "id" | "createdAt">;
+export type NewKhataEntry = Omit<KhataEntry, "id" | "ownerId" | "createdAt">;
 
 /** A suggested entry read from a spoken or typed sentence, for the artisan to confirm. */
 export type KhataDraft = Pick<KhataEntry, "type" | "amount" | "category" | "note"> & { quantity?: number };

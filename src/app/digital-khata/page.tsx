@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { KhataView } from "@/components/khata/KhataView";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getUser } from "@/lib/auth/session";
 import { listEntries } from "@/lib/khata-store";
 import { listProducts } from "@/lib/store";
 
@@ -10,7 +12,9 @@ export const metadata: Metadata = { title: "Digital Khata" };
 
 async function Khata() {
   await connection();
-  const [entries, products] = await Promise.all([listEntries(), listProducts()]);
+  const user = await getUser();
+  if (!user) redirect("/login?next=/digital-khata");
+  const [entries, products] = await Promise.all([listEntries(user.uid), listProducts({ ownerId: user.uid })]);
   const forSale = products
     .filter((p) => p.status !== "archived")
     .map((p) => ({ id: p.id, name: p.name, price: p.price, stock: p.stock }));

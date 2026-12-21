@@ -5,7 +5,7 @@ import { Sparkles, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
-export function Header() {
+export function Header({ userMenu }: { userMenu?: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-40 flex h-16 items-center border-b bg-background/85 backdrop-blur">
       <div className="flex w-full items-center justify-between gap-4 px-4 sm:px-6 md:px-8">
@@ -20,9 +20,10 @@ export function Header() {
           <Button asChild className="h-10 gap-2 rounded-full px-5">
             <Link href="/smart-product-creator">
               <Sparkles className="h-4 w-4" />
-              <span>Create product</span>
+              <span className="hidden sm:inline">Create product</span>
             </Link>
           </Button>
+          {userMenu}
         </div>
       </div>
     </header>

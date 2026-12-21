@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth/session";
 import { jsonError, limited, readJson, text } from "@/lib/api";
 import { AiError, readKhataEntry } from "@/lib/gemini";
 import { EXPENSE_CATEGORIES, guessKhataDraft, SALE_CATEGORIES } from "@/lib/khata";
@@ -7,6 +8,8 @@ import { EXPENSE_CATEGORIES, guessKhataDraft, SALE_CATEGORIES } from "@/lib/khat
 export async function POST(req: Request) {
   const tooMany = limited(req, "khata-parse", 15);
   if (tooMany) return tooMany;
+  const user = await requireUser();
+  if (user instanceof NextResponse) return user;
 
   const sentence = text((await readJson(req))?.text, 400).trim();
   if (!sentence) return jsonError("Say or type what you sold or spent.", 400);

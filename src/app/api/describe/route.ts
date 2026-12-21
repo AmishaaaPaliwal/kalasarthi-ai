@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth/session";
 import { aiFailure, jsonError, limited, readJson, text } from "@/lib/api";
 import { parseDataUrl, writeProductCopy } from "@/lib/gemini";
 import { IMAGE_MAX_BYTES } from "@/lib/types";
@@ -6,6 +7,8 @@ import { IMAGE_MAX_BYTES } from "@/lib/types";
 export async function POST(req: Request) {
   const tooMany = limited(req, "describe", 10);
   if (tooMany) return tooMany;
+  const user = await requireUser();
+  if (user instanceof NextResponse) return user;
 
   const body = await readJson(req);
   const image = parseDataUrl(body?.imageUrl);

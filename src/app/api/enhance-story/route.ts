@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth/session";
 import { aiFailure, jsonError, limited, readJson, text } from "@/lib/api";
 import { enhanceStory } from "@/lib/gemini";
 
 export async function POST(req: Request) {
   const tooMany = limited(req, "enhance-story", 10);
   if (tooMany) return tooMany;
+  const user = await requireUser();
+  if (user instanceof NextResponse) return user;
 
   const body = await readJson(req);
   const story = text(body?.story, 5000).trim();

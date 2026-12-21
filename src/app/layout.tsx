@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { UserMenu } from "@/components/auth/UserMenu";
 import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Sans, Playfair_Display } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
@@ -26,7 +28,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} ${playfair.variable} ${notoDevanagari.variable}`}>
       <body className="font-body antialiased">
-        <AppShell>{children}</AppShell>
+        <AppShell
+          userMenu={
+            <Suspense fallback={null}>
+              <UserMenu />
+            </Suspense>
+          }
+        >
+          {children}
+        </AppShell>
       </body>
     </html>
   );

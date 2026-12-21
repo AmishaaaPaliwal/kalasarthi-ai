@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Artisan Marketplace" };
 
 async function Marketplace() {
   await connection(); // listings change at runtime, so read them per request
-  const products = await listProducts("published");
+  const products = await listProducts({ status: "published" });
   const now = new Date().getTime(); // per request, after connection()
   return <MarketplaceView products={products} now={now} />;
 }
