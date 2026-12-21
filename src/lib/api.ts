@@ -1,5 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import { AiError } from "./gemini";
 import { allow, clientKey } from "./rate-limit";
 
 export const jsonError = (error: string, status: number) => NextResponse.json({ error }, { status });
@@ -14,4 +15,9 @@ export const readJson = (req: Request): Promise<Record<string, unknown> | null> 
 
 export const text = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 
-export const AI_UNAVAILABLE = "The AI service is unavailable right now. Please try again, or continue without it.";
+/** Turns an AI failure into a JSON error the UI can show as is. */
+export function aiFailure(err: unknown) {
+  if (err instanceof AiError) return jsonError(err.message, err.status);
+  console.error("AI request failed", err);
+  return jsonError("The AI service is unavailable right now. Please try again, or continue without it.", 502);
+}

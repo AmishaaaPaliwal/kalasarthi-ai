@@ -1,16 +1,114 @@
 import "server-only";
-import { GoogleGenAI, Modality, Type } from "@google/genai";
+import {
+  ApiError,
+  GoogleGenAI,
+  Modality,
+  Type,
+  type GenerateContentParameters,
+  type GenerateContentResponse,
+} from "@google/genai";
 import { CATEGORIES, type Category, type EnhancedStory, type GeneratedCopy } from "./types";
 
-const TEXT_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image";
+/**
+ * Models are tried in order. If one is not available to this API key (retired, not yet
+ * enabled, or not on the free tier), the next one is used. GEMINI_MODEL / GEMINI_IMAGE_MODEL
+ * go first when set.
+ */
+const chain = (preferred: string | undefined, fallbacks: string[]) =>
+  [...new Set([preferred?.trim(), ...fallbacks].filter((m): m is string => !!m))];
+
+const TEXT_MODELS = chain(process.env.GEMINI_MODEL, [
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3-flash-preview",
+  "gemini-2.5-flash",
+]);
+const IMAGE_MODELS = chain(process.env.GEMINI_IMAGE_MODEL, [
+  "gemini-3.1-flash-image",
+  "gemini-3.1-flash-lite-image",
+  "gemini-2.5-flash-image",
+]);
+
+/** An AI failure with a message that is safe and useful to show the artisan. */
+export class AiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
 
 let client: GoogleGenAI | null = null;
 function gemini(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("GEMINI_API_KEY is not set.");
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    throw new AiError("AI is not set up yet: GEMINI_API_KEY is missing on the server. Add it and redeploy.", 503);
+  }
   client ??= new GoogleGenAI({ apiKey });
   return client;
+}
+
+/** True when this model simply isn't available to the key, so the next model is worth trying. */
+function modelUnavailable(err: unknown): boolean {
+  if (!(err instanceof ApiError)) return false;
+  if (err.status === 404) return true;
+  const msg = err.message.toLowerCase();
+  return (
+    (err.status === 400 || err.status === 403 || err.status === 429) &&
+    /not found|not supported|is not available|no longer available|deprecated|free tier|limit: 0/.test(msg)
+  );
+}
+
+function explain(err: unknown): AiError {
+  if (err instanceof AiError) return err;
+  if (err instanceof ApiError) {
+    const msg = err.message.toLowerCase();
+    if (/api key not valid|api_key_invalid|invalid api key/.test(msg) || err.status === 401) {
+      return new AiError("The Gemini API key was rejected. Check GEMINI_API_KEY on the server.", 502);
+    }
+    if (err.status === 403) {
+      return new AiError("This Gemini API key isn't allowed to use the model. Check the key's project in Google AI Studio.", 502);
+    }
+    if (err.status === 429) {
+      return new AiError("The AI is busy or the free quota is used up. Please try again in a minute.", 503);
+    }
+    if (err.status === 400 && /safety|blocked/.test(msg)) {
+      return new AiError("The AI declined this request. Try different wording or another photo.", 422);
+    }
+    if (err.status >= 500) return new AiError("The AI service had a hiccup. Please try again.", 503);
+  }
+  return new AiError("The AI service is unavailable right now. Please try again, or continue without it.", 502);
+}
+
+async function generate(
+  models: string[],
+  request: Omit<GenerateContentParameters, "model">,
+): Promise<GenerateContentResponse> {
+  const ai = gemini();
+  let last: unknown;
+  for (const model of models) {
+    try {
+      return await ai.models.generateContent({ ...request, model });
+    } catch (err) {
+      last = err;
+      if (!modelUnavailable(err)) break;
+      console.warn(`Gemini model ${model} unavailable, trying the next one`);
+    }
+  }
+  console.error("Gemini request failed", last);
+  throw explain(last);
+}
+
+/** Parses the model's JSON answer, tolerating a stray code fence. */
+function parseJson<T>(raw: string | undefined): Partial<T> {
+  const cleaned = (raw ?? "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/, "");
+  try {
+    return JSON.parse(cleaned || "{}") as Partial<T>;
+  } catch {
+    throw new AiError("The AI gave an answer we couldn't read. Please try again.", 502);
+  }
 }
 
 export type ImageInput = { mimeType: string; data: string };
@@ -28,8 +126,7 @@ export function parseDataUrl(url: unknown): ImageInput | null {
  * The prompt keeps the product itself unchanged so the listing stays honest.
  */
 export async function enhanceProductImage(image: ImageInput): Promise<string> {
-  const res = await gemini().models.generateContent({
-    model: IMAGE_MODEL,
+  const res = await generate(IMAGE_MODELS, {
     contents: [
       {
         role: "user",
@@ -49,7 +146,9 @@ export async function enhanceProductImage(image: ImageInput): Promise<string> {
   });
 
   const part = res.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
-  if (!part?.inlineData?.data) throw new Error("The image model returned no image.");
+  if (!part?.inlineData?.data) {
+    throw new AiError("The AI couldn't produce an enhanced photo this time. Try again or keep your original.", 502);
+  }
   return `data:${part.inlineData.mimeType ?? "image/png"};base64,${part.inlineData.data}`;
 }
 
@@ -65,8 +164,7 @@ const storySchema = {
 };
 
 export async function enhanceStory(story: string, craft: string): Promise<EnhancedStory> {
-  const res = await gemini().models.generateContent({
-    model: TEXT_MODEL,
+  const res = await generate(TEXT_MODELS, {
     contents: [
       {
         role: "user",
@@ -89,8 +187,8 @@ export async function enhanceStory(story: string, craft: string): Promise<Enhanc
     config: { responseMimeType: "application/json", responseSchema: storySchema, temperature: 0.8 },
   });
 
-  const parsed = JSON.parse(res.text ?? "{}") as Partial<EnhancedStory>;
-  if (!parsed.story) throw new Error("The model returned no story.");
+  const parsed = parseJson<EnhancedStory>(res.text);
+  if (!parsed.story) throw new AiError("The AI returned an empty story. Please try again.", 502);
   return { story: parsed.story, language: parsed.language || "en-IN" };
 }
 
@@ -130,13 +228,12 @@ export async function writeProductCopy(input: DescribeInput): Promise<GeneratedC
     `Artisan's story: ${input.story || "none"}`,
   ].join("\n");
 
-  const res = await gemini().models.generateContent({
-    model: TEXT_MODEL,
+  const res = await generate(TEXT_MODELS, {
     contents: [{ role: "user", parts: [{ inlineData: input.image }, { text: prompt }] }],
     config: { responseMimeType: "application/json", responseSchema: copySchema, temperature: 0.7 },
   });
 
-  const parsed = JSON.parse(res.text ?? "{}") as Partial<GeneratedCopy>;
+  const parsed = parseJson<GeneratedCopy>(res.text);
   const strings = (v: unknown, n: number) =>
     Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, n) : [];
   return {

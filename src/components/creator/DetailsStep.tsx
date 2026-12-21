@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { InlineError } from "@/components/ui/inline-error";
 import { toast } from "@/hooks/use-toast";
+import { postJson } from "@/lib/client-api";
 import { CATEGORIES, type GeneratedCopy } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +41,7 @@ const selectClass =
 
 export function DetailsStep({ form, onChange, imageUrl, story, craft, region, artisanName, priceFromEngine }: Props) {
   const [generating, setGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState("");
   const [aiFields, setAiFields] = useState<Set<keyof DetailsForm>>(new Set());
 
   const set = (key: keyof DetailsForm, value: string) => {
@@ -52,15 +55,9 @@ export function DetailsStep({ form, onChange, imageUrl, story, craft, region, ar
 
   async function generate() {
     setGenerating(true);
+    setGenerateError("");
     try {
-      const res = await fetch("/api/describe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageUrl, story, craft, region, artisanName }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      const copy = data as GeneratedCopy;
+      const copy = await postJson<GeneratedCopy>("/api/describe", { imageUrl, story, craft, region, artisanName });
       onChange({
         ...form,
         name: copy.name || form.name,
@@ -73,7 +70,9 @@ export function DetailsStep({ form, onChange, imageUrl, story, craft, region, ar
       setAiFields(new Set(["name", "category", "description", "descriptionHi", "materials", "tags"]));
       toast({ title: "Details generated", description: "Review and edit anything before you create the product.", variant: "success" });
     } catch (e) {
-      toast({ title: "AI generation failed", description: e instanceof Error ? e.message : undefined, variant: "error" });
+      const message = e instanceof Error ? e.message : "AI generation failed. Please try again.";
+      setGenerateError(message);
+      toast({ title: "AI generation failed", description: message, variant: "error" });
     } finally {
       setGenerating(false);
     }
@@ -102,6 +101,9 @@ export function DetailsStep({ form, onChange, imageUrl, story, craft, region, ar
           {generating ? <Loader2 className="animate-spin" /> : <Sparkles />}
           {generating ? "AI is analysing your product…" : "Generate product details with AI"}
         </Button>
+        <div className="mx-auto mt-3 max-w-lg text-left">
+          <InlineError message={generateError} />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.4fr]">

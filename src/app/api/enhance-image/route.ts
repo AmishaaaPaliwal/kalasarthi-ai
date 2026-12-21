@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { AI_UNAVAILABLE, jsonError, limited, readJson } from "@/lib/api";
+import { aiFailure, jsonError, limited, readJson } from "@/lib/api";
 import { enhanceProductImage, parseDataUrl } from "@/lib/gemini";
 import { IMAGE_MAX_BYTES } from "@/lib/types";
 
@@ -18,7 +18,6 @@ export async function POST(req: Request) {
   try {
     return NextResponse.json({ imageUrl: await enhanceProductImage(image) });
   } catch (err) {
-    console.error("enhance-image failed", err);
-    return jsonError(AI_UNAVAILABLE, 502);
+    return aiFailure(err);
   }
 }

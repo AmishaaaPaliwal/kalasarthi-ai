@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { Camera, ImageIcon, Loader2, Sparkles, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { InlineError } from "@/components/ui/inline-error";
 import { toast } from "@/hooks/use-toast";
+import { postJson } from "@/lib/client-api";
 import { compressDataUrl, compressImage } from "@/lib/client-image";
 
 type Props = {
@@ -19,6 +21,7 @@ export function ImageStep({ original, enhanced, useEnhanced, onOriginal, onEnhan
   const [processing, setProcessing] = useState(false);
   const [enhancing, setEnhancing] = useState(false);
   const [split, setSplit] = useState(50);
+  const [enhanceError, setEnhanceError] = useState("");
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -34,14 +37,9 @@ export function ImageStep({ original, enhanced, useEnhanced, onOriginal, onEnhan
 
   async function enhance() {
     setEnhancing(true);
+    setEnhanceError("");
     try {
-      const res = await fetch("/api/enhance-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageUrl: original }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      const data = await postJson<{ imageUrl: string }>("/api/enhance-image", { imageUrl: original });
       onEnhanced(await compressDataUrl(data.imageUrl));
       setSplit(50);
       toast({
@@ -50,7 +48,9 @@ export function ImageStep({ original, enhanced, useEnhanced, onOriginal, onEnhan
         variant: "success",
       });
     } catch (e) {
-      toast({ title: "Enhancement failed", description: e instanceof Error ? e.message : undefined, variant: "error" });
+      const message = e instanceof Error ? e.message : "Enhancement failed. Please try again.";
+      setEnhanceError(message);
+      toast({ title: "Enhancement failed", description: message, variant: "error" });
     } finally {
       setEnhancing(false);
     }
@@ -134,6 +134,7 @@ export function ImageStep({ original, enhanced, useEnhanced, onOriginal, onEnhan
               {enhancing ? "Enhancing…" : "Enhance with AI"}
             </Button>
           )}
+          {original && !enhanced && <InlineError message={enhanceError} />}
 
           {enhanced && (
             <div className="grid grid-cols-2 gap-3">

@@ -10,7 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useSpeechRecognition, type VoiceLang } from "@/hooks/use-speech-recognition";
 import { useSpeechSynthesis } from "@/hooks/use-speech-synthesis";
+import { InlineError } from "@/components/ui/inline-error";
 import { toast } from "@/hooks/use-toast";
+import { postJson } from "@/lib/client-api";
 import { cn } from "@/lib/utils";
 
 export type StoryState = {
@@ -34,6 +36,7 @@ export function StoryStep({ value, onChange }: { value: StoryState; onChange: (n
   const [lang, setLang] = useState<VoiceLang>("hi-IN");
   const [mode, setMode] = useState<"voice" | "text">("voice");
   const [enhancing, setEnhancing] = useState(false);
+  const [enhanceError, setEnhanceError] = useState("");
   const [voiceURI, setVoiceURI] = useState("");
 
   const set = (patch: Partial<StoryState>) => onChange({ ...value, ...patch });
@@ -62,18 +65,18 @@ export function StoryStep({ value, onChange }: { value: StoryState; onChange: (n
 
   async function enhance() {
     setEnhancing(true);
+    setEnhanceError("");
     try {
-      const res = await fetch("/api/enhance-story", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ story: value.original, craft: value.craft }),
+      const data = await postJson<{ story: string; language?: string }>("/api/enhance-story", {
+        story: value.original,
+        craft: value.craft,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
       set({ enhanced: data.story, language: data.language || value.language, final: "" });
       toast({ title: "Story enhanced", description: "Your story is now a buyer-ready narrative.", variant: "success" });
     } catch (e) {
-      toast({ title: "Enhancement failed", description: e instanceof Error ? e.message : undefined, variant: "error" });
+      const message = e instanceof Error ? e.message : "Enhancement failed. Please try again.";
+      setEnhanceError(message);
+      toast({ title: "Enhancement failed", description: message, variant: "error" });
     } finally {
       setEnhancing(false);
     }
@@ -215,6 +218,7 @@ export function StoryStep({ value, onChange }: { value: StoryState; onChange: (n
                 </Button>
               </div>
             )}
+            {value.original && !value.enhanced && <InlineError message={enhanceError} />}
           </div>
         )}
 

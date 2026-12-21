@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { AI_UNAVAILABLE, jsonError, limited, readJson, text } from "@/lib/api";
+import { aiFailure, jsonError, limited, readJson, text } from "@/lib/api";
 import { parseDataUrl, writeProductCopy } from "@/lib/gemini";
 import { IMAGE_MAX_BYTES } from "@/lib/types";
 
@@ -22,7 +22,6 @@ export async function POST(req: Request) {
     });
     return NextResponse.json(copy);
   } catch (err) {
-    console.error("describe failed", err);
-    return jsonError(AI_UNAVAILABLE, 502);
+    return aiFailure(err);
   }
 }

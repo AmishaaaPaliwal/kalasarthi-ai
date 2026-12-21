@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { AI_UNAVAILABLE, jsonError, limited, readJson, text } from "@/lib/api";
+import { aiFailure, jsonError, limited, readJson, text } from "@/lib/api";
 import { enhanceStory } from "@/lib/gemini";
 
 export async function POST(req: Request) {
@@ -13,7 +13,6 @@ export async function POST(req: Request) {
   try {
     return NextResponse.json(await enhanceStory(story, text(body?.craft, 80)));
   } catch (err) {
-    console.error("enhance-story failed", err);
-    return jsonError(AI_UNAVAILABLE, 502);
+    return aiFailure(err);
   }
 }
