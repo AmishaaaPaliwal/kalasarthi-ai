@@ -18,7 +18,7 @@ export function VoiceButton({ lang, onText, label }: { lang: VoiceLang; onText: 
       aria-label={listening ? `Stop listening for ${label}` : `Speak ${label}`}
       aria-pressed={listening}
       title={listening ? "Listening… tap to stop" : "Speak instead of typing"}
-      className={`shrink-0 ${listening ? "animate-pulse bg-green-600 hover:bg-green-700" : ""}`}
+      className={`shrink-0 ${listening ? "animate-pulse bg-primary hover:bg-primary/90" : ""}`}
     >
       {listening ? <MicOff /> : <Mic />}
     </Button>

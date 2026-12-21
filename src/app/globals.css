@@ -17,9 +17,9 @@
   --secondary-foreground: 21 30% 22%;
   --muted: 32 41% 92%;
   --muted-foreground: 24 10% 39%;
-  --accent: 145 38% 91%; /* #DFF0E6 mint */
-  --accent-foreground: 150 43% 21%;
-  --success: 150 45% 36%;
+  --accent: 36 52% 88%; /* #F2E4CC warm sand */
+  --accent-foreground: 24 45% 24%; /* deep brown */
+  --success: 24 42% 34%; /* walnut brown */
   --destructive: 0 72% 51%;
   --destructive-foreground: 30 100% 99%;
   --border: 30 33% 89%;
