@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { selectClass } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { InlineError } from "@/components/ui/inline-error";
 import { toast } from "@/hooks/use-toast";
@@ -36,8 +37,6 @@ type Props = {
 };
 
 const splitList = (s: string) => s.split(",").map((t) => t.trim()).filter(Boolean);
-const selectClass =
-  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:text-sm";
 
 export function DetailsStep({ form, onChange, imageUrl, story, craft, region, artisanName, priceFromEngine }: Props) {
   const [generating, setGenerating] = useState(false);

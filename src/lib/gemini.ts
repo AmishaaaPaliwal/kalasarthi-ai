@@ -7,6 +7,7 @@ import {
   type GenerateContentParameters,
   type GenerateContentResponse,
 } from "@google/genai";
+import type { KhataDraft } from "./khata";
 import { CATEGORIES, type Category, type EnhancedStory, type GeneratedCopy } from "./types";
 
 /**
@@ -244,4 +245,147 @@ export async function writeProductCopy(input: DescribeInput): Promise<GeneratedC
     materials: strings(parsed.materials, 4),
     tags: strings(parsed.tags, 6),
   };
+}
+
+// ---------- 4. Digital Khata: read an entry from speech ----------
+
+const khataSchema = {
+  type: Type.OBJECT,
+  properties: {
+    type: { type: Type.STRING, enum: ["sale", "expense"] },
+    amount: { type: Type.NUMBER, description: "Total amount in rupees for the whole entry" },
+    quantity: { type: Type.INTEGER, description: "Number of items, if said; otherwise 0" },
+    category: { type: Type.STRING, description: "One of the allowed categories for the type" },
+    note: { type: Type.STRING, description: "Short note in the speaker's language, e.g. what was sold or bought" },
+  },
+  required: ["type", "amount", "quantity", "category", "note"],
+};
+
+export async function readKhataEntry(
+  sentence: string,
+  categories: { sale: readonly string[]; expense: readonly string[] },
+): Promise<KhataDraft> {
+  const res = await generate(TEXT_MODELS, {
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            text: [
+              "An Indian artisan said this to record one entry in their business ledger (khata).",
+              "It may be in Hindi, English or Hinglish. Decide if it is a sale (money in) or an expense (money out).",
+              "amount is the TOTAL in rupees: if they give a price per item and a count, multiply.",
+              `Sale categories: ${categories.sale.join(", ")}. Expense categories: ${categories.expense.join(", ")}.`,
+              "",
+              `Sentence: ${sentence}`,
+            ].join("\n"),
+          },
+        ],
+      },
+    ],
+    config: { responseMimeType: "application/json", responseSchema: khataSchema, temperature: 0.1 },
+  });
+  const p = parseJson<KhataDraft>(res.text);
+  const type = p.type === "expense" ? "expense" : "sale";
+  const amount = Math.round(Number(p.amount));
+  if (!Number.isFinite(amount) || amount <= 0) throw new AiError("I couldn't find an amount. Please say the price too.", 422);
+  const allowed = categories[type];
+  return {
+    type,
+    amount,
+    category: allowed.includes(p.category ?? "") ? p.category! : "other",
+    note: (p.note ?? sentence).slice(0, 200),
+    ...(p.quantity && p.quantity > 0 ? { quantity: Math.round(p.quantity) } : {}),
+  };
+}
+
+// ---------- 5. Yojana Mitra: answer questions about schemes ----------
+
+export async function answerSchemeQuestion(input: {
+  question: string;
+  language: "hi-IN" | "en-IN";
+  profile: string;
+  facts: string;
+}): Promise<string> {
+  const res = await generate(TEXT_MODELS, {
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            text: [
+              "You are Yojana Mitra, a friendly helper who explains Indian government schemes to artisans with little formal education.",
+              input.language === "hi-IN"
+                ? "Answer in simple Hindi (Devanagari), the way you'd speak to a village artisan."
+                : "Answer in simple English, short sentences, no jargon.",
+              "Use ONLY the scheme facts below. If the answer isn't in them, say you don't know and point to the official portal.",
+              "Keep it under 120 words. Use short steps or bullets when explaining how to apply.",
+              "Never ask for or mention money to agents; all registrations here are free. End by reminding them to confirm on the official website.",
+              "",
+              `About the artisan: ${input.profile}`,
+              "",
+              "Scheme facts:",
+              input.facts,
+              "",
+              `Question: ${input.question}`,
+            ].join("\n"),
+          },
+        ],
+      },
+    ],
+    config: { temperature: 0.4 },
+  });
+  const answer = res.text?.trim();
+  if (!answer) throw new AiError("The AI returned an empty answer. Please ask again.", 502);
+  return answer;
+}
+
+// ---------- 6. Instagram caption ----------
+
+export async function writeInstagramCaption(input: {
+  name: string;
+  description: string;
+  story: string;
+  artisanName: string;
+  region: string;
+  craft: string;
+  price: number;
+  tags: string[];
+  language: "en" | "hi" | "both";
+}): Promise<string> {
+  const lang =
+    input.language === "hi"
+      ? "Write it in Hindi (Devanagari)."
+      : input.language === "both"
+        ? "Write it in English first, then a short Hindi (Devanagari) version below."
+        : "Write it in English.";
+  const res = await generate(TEXT_MODELS, {
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            text: [
+              "Write an Instagram caption for a handmade product by an Indian artisan.",
+              lang,
+              "Start with a hook line, tell the maker's story in 2-3 short lines, give the price and say 'DM to order'.",
+              "Use 2-4 fitting emojis. End with 10-15 relevant hashtags including #handmade #madeinindia #kalasarthi.",
+              "Use only the facts below; never invent awards, sizes or delivery promises. Plain text only, no markdown.",
+              "",
+              `Product: ${input.name}`,
+              `Craft: ${input.craft || "n/a"}; region: ${input.region || "n/a"}; artisan: ${input.artisanName || "n/a"}`,
+              `Price: ₹${input.price}`,
+              `Description: ${input.description}`,
+              `Story: ${input.story || "n/a"}`,
+              `Tags: ${input.tags.join(", ")}`,
+            ].join("\n"),
+          },
+        ],
+      },
+    ],
+    config: { temperature: 0.9 },
+  });
+  const caption = res.text?.trim();
+  if (!caption) throw new AiError("The AI returned an empty caption. Please try again.", 502);
+  return caption.slice(0, 2200);
 }

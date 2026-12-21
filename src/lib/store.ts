@@ -1,34 +1,19 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { cert, getApps, initializeApp } from "firebase-admin/app";
-import { getFirestore, type Firestore } from "firebase-admin/firestore";
+import { firestore } from "./firebase";
 import { demoProducts } from "./demo-products";
 import type { NewProduct, Product, ProductStatus, ProductUpdate } from "./types";
 
 const COLLECTION = "products";
-
-function firestore(): Firestore | null {
-  const { FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY } = process.env;
-  if (!FIREBASE_PROJECT_ID || !FIREBASE_CLIENT_EMAIL || !FIREBASE_PRIVATE_KEY) return null;
-
-  if (!getApps().length) {
-    initializeApp({
-      credential: cert({
-        projectId: FIREBASE_PROJECT_ID,
-        clientEmail: FIREBASE_CLIENT_EMAIL,
-        // Env vars usually store the key with literal "\n" sequences.
-        privateKey: FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
-      }),
-    });
-  }
-  return getFirestore();
-}
 
 // Fallback for local development: lives only as long as the server process.
 // Kept on globalThis because route handlers and pages are bundled separately
 // and would otherwise each get their own copy.
 const g = globalThis as typeof globalThis & { __kalasarthiProducts?: Map<string, Product> };
 const memory = (g.__kalasarthiProducts ??= new Map(demoProducts.map((p) => [p.id, p])));
+
+/** The in-memory products, for other demo-mode stores that change stock. */
+export const memoryProducts = () => memory;
 
 /** Fills fields that older saved documents may not have. */
 function normalise(id: string, data: Partial<Product>): Product {
@@ -83,7 +68,7 @@ export async function createProduct(input: NewProduct): Promise<Product> {
   return product;
 }
 
-export async function updateProduct(id: string, update: ProductUpdate): Promise<Product | null> {
+export async function updateProduct(id: string, update: ProductUpdate | Pick<Product, "instagram">): Promise<Product | null> {
   const db = firestore();
   if (!db) {
     const current = memory.get(id);

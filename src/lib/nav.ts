@@ -1,4 +1,4 @@
-import { Boxes, LayoutDashboard, ShoppingBag, Sparkles, type LucideIcon } from "lucide-react";
+import { BookOpenText, Boxes, Landmark, LayoutDashboard, ShoppingBag, Sparkles, type LucideIcon } from "lucide-react";
 
 export type NavItem = {
   label: string;
@@ -25,6 +25,18 @@ export const navItems: NavItem[] = [
     description: "Track stock, publish drafts and archive old products.",
     path: "/inventory",
     icon: Boxes,
+  },
+  {
+    label: "Digital Khata",
+    description: "Note sales and expenses by voice and see your monthly profit.",
+    path: "/digital-khata",
+    icon: BookOpenText,
+  },
+  {
+    label: "Yojana Mitra",
+    description: "Find government schemes and loans you qualify for, explained simply.",
+    path: "/yojana-mitra",
+    icon: Landmark,
   },
   {
     label: "Marketplace",
