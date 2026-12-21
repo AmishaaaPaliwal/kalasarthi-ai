@@ -13,7 +13,13 @@ KalaSarthi began as a team hackathon project. This repository is a rebuilt, focu
 3. **Fair pricing.** Enter hours spent, your hourly rate, material and other costs, and your margin. KalaSarthi calculates a fair price, shows your profit, and gives pricing tips. Approve it and it fills in the price.
 4. **Product details.** Gemini reads the photo and story and fills in the name, category, English and Hindi descriptions, materials and tags. Save as a draft or publish straight away.
 
-**Inventory.** Stats for products, stock, low stock and drafts. Published, Drafts and Archived tabs, inline stock editing, and a product view where you can publish, unpublish, archive and listen to the story.
+**Inventory.** Stats for products, stock, low stock and drafts. Published, Drafts and Archived tabs, inline stock editing, and a product view where you can publish, unpublish, archive, listen to the story, record an offline sale and post to Instagram.
+
+**Post to Instagram.** Write a caption by hand or let Gemini write one in English, Hindi or both, then post the photo straight to a connected Instagram professional account through the Instagram Graph API. Without a connected account, a share kit copies the caption, downloads the photo and opens the phone's share sheet.
+
+**Digital Khata.** A sales and expense ledger. Say “आज दो फूलदान 1500 में बेचे” or “spent 400 on clay” and Gemini fills in the entry (simple rules take over if AI is unavailable). Selling a listed product lowers its stock. Monthly sales, expenses, profit and top seller, a six-month chart, and a CSV download to show a bank.
+
+**Yojana Mitra.** Answer a few questions (trade, age, category, village or town, new or existing business, loan needed) to see which central schemes fit: PM Vishwakarma, PM MUDRA Yojana, PMEGP, Stand-Up India and Udyam Registration, each with benefits, documents and the official link. Then ask questions by voice or text and get a short answer in Hindi or English, grounded in those scheme facts, that can be read aloud.
 
 **Marketplace.** Buyers browse published products by category, search and sort them, and open a product page with the maker's story, which they can also listen to.
 
@@ -49,6 +55,10 @@ Voice input works in Chrome, Edge and Safari. Firefox doesn't support speech rec
 | `GEMINI_API_KEY` | Yes | AI writer. Get one at [Google AI Studio](https://aistudio.google.com/apikey). |
 | `GEMINI_MODEL` | No | Text model for descriptions and stories (default `gemini-3.8-flash`). |
 | `GEMINI_IMAGE_MODEL` | No | Image model for photo enhancement (default `gemini-3.1-flash-image`). |
+| `INSTAGRAM_USER_ID` | No | Instagram professional account ID, for posting directly. |
+| `INSTAGRAM_ACCESS_TOKEN` | No | Long-lived token with `instagram_business_content_publish`. |
+| `INSTAGRAM_GRAPH_HOST` | No | `graph.instagram.com` (default, Instagram Login) or `graph.facebook.com` (Facebook Login). |
+| `PUBLIC_APP_URL` | No | Public URL of the site, used to give Instagram a photo link. Defaults to the request's own URL. |
 | `FIREBASE_PROJECT_ID` | No | Firestore project for saved listings. |
 | `FIREBASE_CLIENT_EMAIL` | No | Service account email. |
 | `FIREBASE_PRIVATE_KEY` | No | Service account private key. Paste it with `\n` line breaks. |
@@ -61,6 +71,8 @@ All keys are server-side only. Nothing secret uses the `NEXT_PUBLIC_` prefix, so
 2. Add the environment variables above under **Settings → Environment Variables**.
 3. Deploy. Every push to `main` redeploys.
 
+If an AI button shows "GEMINI_API_KEY is missing" or "the key was rejected", fix the variable in Vercel and redeploy: environment variable changes only apply to new deployments.
+
 To keep listings between deploys, create a Firebase project, enable Cloud Firestore, generate a service-account key under **Project settings → Service accounts**, and add its three values to Vercel.
 
 ## Project structure
@@ -71,6 +83,8 @@ src/
     page.tsx                              dashboard
     smart-product-creator/page.tsx        4-step product creator
     inventory/page.tsx                    inventory management
+    digital-khata/page.tsx                sales and expense ledger
+    yojana-mitra/page.tsx                 government scheme finder and Q&A
     marketplace/page.tsx                  marketplace with search and filters
     marketplace/products/[id]/page.tsx    product page
     api/enhance-image/route.ts            AI photo enhancement
@@ -78,18 +92,27 @@ src/
     api/describe/route.ts                 AI listing details
     api/products/route.ts                 create a product
     api/products/[id]/route.ts            update status, stock or price
+    api/products/[id]/sale/route.ts       record a sale (stock down, khata entry)
+    api/products/[id]/instagram/route.ts  post to Instagram
+    api/products/[id]/image/route.ts      public photo link for Instagram
+    api/instagram/caption/route.ts        AI Instagram caption
+    api/khata/...                         khata entries and voice parsing
+    api/yojana/route.ts                   scheme Q&A
   components/
     creator/                              ImageStep, StoryStep, PricingStep, DetailsStep
-    inventory/                            InventoryView
+    inventory/                            InventoryView, InstagramPanel
+    khata/                                KhataView, KhataChart
+    yojana/                               YojanaMitra
     marketplace/                          MarketplaceView, ProductCard
     ui/                                   shadcn/ui components
   hooks/                                  speech recognition, speech synthesis, toasts
-  lib/                                    store (Firestore or demo), Gemini client, validation, pricing
+  lib/                                    stores (Firestore or demo), Gemini client, schemes, khata, validation
 ```
 
 ## Notes
 
 - There is no login yet: anyone with the link can use the seller tools, so treat a public deploy as a demo.
+- Scheme details were checked in December 2026 and can change; the app always links to the official portal.
 - Voice recording works in Chrome, Edge and Safari. Audio playback uses the voices installed on the device.
 
 ## Scripts
