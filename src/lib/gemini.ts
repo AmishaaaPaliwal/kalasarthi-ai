@@ -7,6 +7,7 @@ import {
   type GenerateContentParameters,
   type GenerateContentResponse,
 } from "@google/genai";
+import { geminiKey } from "./ai-key";
 import type { KhataDraft } from "./khata";
 import { CATEGORIES, type Category, type EnhancedStory, type GeneratedCopy } from "./types";
 
@@ -43,11 +44,11 @@ export class AiError extends Error {
 
 let client: GoogleGenAI | null = null;
 function gemini(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) {
+  const found = geminiKey();
+  if (!found) {
     throw new AiError("AI is not set up yet: GEMINI_API_KEY is missing on the server. Add it and redeploy.", 503);
   }
-  client ??= new GoogleGenAI({ apiKey });
+  client ??= new GoogleGenAI({ apiKey: found.key });
   return client;
 }
 
@@ -67,7 +68,10 @@ function explain(err: unknown): AiError {
   if (err instanceof ApiError) {
     const msg = err.message.toLowerCase();
     if (/api key not valid|api_key_invalid|invalid api key/.test(msg) || err.status === 401) {
-      return new AiError("The Gemini API key was rejected. Check GEMINI_API_KEY on the server.", 502);
+      return new AiError(
+        `The Gemini API key in ${geminiKey()?.name ?? "GEMINI_API_KEY"} was rejected. Copy it again from Google AI Studio, update it on the server and redeploy.`,
+        502,
+      );
     }
     if (err.status === 403) {
       return new AiError("This Gemini API key isn't allowed to use the model. Check the key's project in Google AI Studio.", 502);
