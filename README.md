@@ -23,11 +23,58 @@ KalaSarthi began as a team hackathon project. This repository is a rebuilt, focu
 
 **Marketplace.** Buyers browse published products by category, search and sort them, and open a product page with the maker's story, which they can also listen to.
 
+**Accounts.** Sign in with Google or email and password (Firebase Authentication), or try the shared demo account. Each artisan sees and edits only their own products and khata; the marketplace stays public.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["Next.js pages<br/>(React, Tailwind)"]
+    Voice["Web Speech API<br/>voice in, audio out"]
+    FBClient["Firebase Auth SDK<br/>Google / email sign-in"]
+  end
+
+  subgraph Vercel["Vercel (Next.js server)"]
+    Proxy["proxy.ts<br/>redirects signed-out visitors"]
+    Pages["Server components<br/>Dashboard, Inventory, Khata, Marketplace"]
+    API["Route handlers /api/*<br/>session check, owner check,<br/>validation, rate limit"]
+    AI["lib/gemini.ts<br/>model fallback, clear errors"]
+    Store["lib/store.ts, lib/khata-store.ts<br/>Firestore or in-memory demo"]
+  end
+
+  Gemini[("Google Gemini API<br/>text + image models")]
+  FS[("Cloud Firestore<br/>products, khata")]
+  FBAuth[("Firebase Auth")]
+  IG[("Instagram Graph API")]
+
+  UI --> Proxy --> Pages
+  UI -- "fetch JSON" --> API
+  Voice --> UI
+  FBClient -- "ID token" --> API
+  API -- "session cookie (httpOnly)" --> UI
+  API --> FBAuth
+  Pages --> Store
+  API --> Store
+  API --> AI --> Gemini
+  Store --> FS
+  API -- "publish photo + caption" --> IG
+```
+
+How a request flows:
+
+1. **Sign-in.** The browser signs in with Firebase Auth and sends the ID token to `/api/auth/session`, which verifies it with Firebase Admin and sets an httpOnly session cookie. The demo account gets a signed cookie instead. No token is ever stored in JavaScript-readable storage.
+2. **Pages.** `proxy.ts` sends signed-out visitors to `/login`. Server components read the session, load only that artisan's data from the store and stream it in with Suspense.
+3. **Actions.** Every write and AI call goes through a route handler that checks the session, checks that the artisan owns the product, validates the input and applies a per-IP rate limit.
+4. **AI.** All Gemini calls happen on the server, so the key never reaches the browser. If a model isn't available to the key, the next one in the list is tried, and failures come back as plain messages (missing key, rejected key, quota) shown next to the button.
+5. **Data.** With Firebase configured, products and khata entries live in Firestore with an `ownerId` on each document; a product sale updates stock and adds the khata entry in one transaction. Without Firebase, an in-memory demo store with sample data is used.
+
 ## Tech stack
 
 - [Next.js 16](https://nextjs.org) (App Router, Cache Components) with TypeScript
 - Tailwind CSS 4 with shadcn/ui components and lucide icons
 - [Google Gemini API](https://ai.google.dev) via `@google/genai`, called only from the server
+- Firebase Authentication (Google and email sign-in) with server-side session cookies
 - Cloud Firestore via `firebase-admin` for saved listings, with an in-memory demo store as a fallback
 - Web Speech API for voice input and text-to-speech playback
 - Deployed on Vercel
@@ -52,14 +99,20 @@ Voice input works in Chrome, Edge and Safari. Firefox doesn't support speech rec
 
 | Name | Required | What it's for |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | Yes | AI writer. Get one at [Google AI Studio](https://aistudio.google.com/apikey). |
+| `GEMINI_API_KEY` | Yes | AI features. Get one at [Google AI Studio](https://aistudio.google.com/apikey). `GOOGLE_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY` also work. |
 | `GEMINI_MODEL` | No | Text model for descriptions and stories (default `gemini-3.8-flash`). |
 | `GEMINI_IMAGE_MODEL` | No | Image model for photo enhancement (default `gemini-3.1-flash-image`). |
 | `INSTAGRAM_USER_ID` | No | Instagram professional account ID, for posting directly. |
 | `INSTAGRAM_ACCESS_TOKEN` | No | Long-lived token with `instagram_business_content_publish`. |
 | `INSTAGRAM_GRAPH_HOST` | No | `graph.instagram.com` (default, Instagram Login) or `graph.facebook.com` (Facebook Login). |
 | `PUBLIC_APP_URL` | No | Public URL of the site, used to give Instagram a photo link. Defaults to the request's own URL. |
-| `FIREBASE_PROJECT_ID` | No | Firestore project for saved listings. |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | For accounts | Firebase web app config. These four are public identifiers, safe in the browser. |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | For accounts | e.g. `your-project.firebaseapp.com` |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | For accounts | Firebase project ID. |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | For accounts | Firebase web app ID. |
+| `AUTH_SECRET` | Recommended | Long random string that signs the demo-account cookie. |
+| `DEMO_LOGIN` | No | Set to `off` to hide the demo account. |
+| `FIREBASE_PROJECT_ID` | For accounts | Firestore project for saved listings, and to verify sign-ins. |
 | `FIREBASE_CLIENT_EMAIL` | No | Service account email. |
 | `FIREBASE_PRIVATE_KEY` | No | Service account private key. Paste it with `\n` line breaks. |
 
@@ -72,6 +125,16 @@ All keys are server-side only. Nothing secret uses the `NEXT_PUBLIC_` prefix, so
 3. Deploy. Every push to `main` redeploys.
 
 If an AI button shows "GEMINI_API_KEY is missing" or "the key was rejected", fix the variable in Vercel and redeploy: environment variable changes only apply to new deployments.
+
+### Turning on accounts
+
+1. In the [Firebase console](https://console.firebase.google.com), create a project, add a **Web app**, and copy its config into the four `NEXT_PUBLIC_FIREBASE_*` variables.
+2. Under **Authentication → Sign-in method**, enable **Google** and **Email/Password**.
+3. Under **Authentication → Settings → Authorized domains**, add your Vercel domain.
+4. Under **Project settings → Service accounts**, generate a private key and add `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`. This also turns on Firestore storage.
+5. Redeploy.
+
+Until then, the login page offers only the demo account.
 
 To keep listings between deploys, create a Firebase project, enable Cloud Firestore, generate a service-account key under **Project settings → Service accounts**, and add its three values to Vercel.
 
@@ -98,6 +161,8 @@ src/
     api/instagram/caption/route.ts        AI Instagram caption
     api/khata/...                         khata entries and voice parsing
     api/yojana/route.ts                   scheme Q&A
+    api/auth/...                          sign-in session and demo account
+    login/page.tsx                        sign in, sign up, demo
   components/
     creator/                              ImageStep, StoryStep, PricingStep, DetailsStep
     inventory/                            InventoryView, InstagramPanel
@@ -106,12 +171,13 @@ src/
     marketplace/                          MarketplaceView, ProductCard
     ui/                                   shadcn/ui components
   hooks/                                  speech recognition, speech synthesis, toasts
-  lib/                                    stores (Firestore or demo), Gemini client, schemes, khata, validation
+  lib/                                    auth (sessions), stores (Firestore or demo), Gemini client, schemes, khata
+  proxy.ts                                redirects signed-out visitors to /login
 ```
 
 ## Notes
 
-- There is no login yet: anyone with the link can use the seller tools, so treat a public deploy as a demo.
+- The demo account is shared, so anyone trying the demo sees the same sample data.
 - Scheme details were checked in December 2026 and can change; the app always links to the official portal.
 - Voice recording works in Chrome, Edge and Safari. Audio playback uses the voices installed on the device.
 
