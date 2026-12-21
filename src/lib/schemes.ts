@@ -63,6 +63,8 @@ export type Scheme = {
   benefits: string[];
   documents: string[];
   apply: { url: string; how: string };
+  /** The scheme's page on myScheme, the government's scheme directory. */
+  infoUrl?: string;
   check: (p: Profile) => Verdict;
 };
 
@@ -91,7 +93,8 @@ export const SCHEMES: Scheme[] = [
       "₹1 for each digital transaction (up to 100 a month) and help with marketing",
     ],
     documents: ["Aadhaar", "Mobile number linked to Aadhaar", "Bank account details", "Ration card (or Aadhaar of all family members)"],
-    apply: { url: "https://pmvishwakarma.gov.in", how: "Register at a Common Service Centre (CSC) or on the portal." },
+    apply: { url: "https://www.pmvishwakarma.gov.in", how: "Register at a Common Service Centre (CSC) or on the portal." },
+    infoUrl: "https://www.myscheme.gov.in/schemes/pmv",
     check: (p) => {
       if (p.age < 18) return { status: "no", reason: "You must be at least 18." };
       if (!(VISHWAKARMA_TRADES as readonly string[]).includes(p.trade))
@@ -117,6 +120,7 @@ export const SCHEMES: Scheme[] = [
     ],
     documents: ["Aadhaar and PAN", "Bank statements", "Simple business plan or quotation", "Proof of business (Udyam registration helps)"],
     apply: { url: "https://www.jansamarth.in", how: "Apply at any bank branch, or online on JanSamarth or Udyamimitra." },
+    infoUrl: "https://www.myscheme.gov.in/schemes/pmmy",
     check: (p) => {
       if (p.age < 18) return { status: "no", reason: "You must be at least 18." };
       if (p.loanNeed <= 0) return { status: "check", reason: "Useful when you need a loan. Set the amount you need to see the right tier." };
@@ -137,7 +141,11 @@ export const SCHEMES: Scheme[] = [
       "You put in 5% to 10%; the bank lends the rest",
     ],
     documents: ["Aadhaar and PAN", "Project report", "Caste or special-category certificate, if any", "Class 8 pass certificate for bigger projects"],
-    apply: { url: "https://www.kviconline.gov.in/pmegpeportal/", how: "Apply online on the KVIC PMEGP portal, or at the District Industries Centre." },
+    apply: {
+      url: "https://www.kviconline.gov.in/pmegpeportal/pmegphome/index.jsp",
+      how: "Apply online on the KVIC PMEGP portal, or at the District Industries Centre.",
+    },
+    infoUrl: "https://www.myscheme.gov.in/schemes/pmegp",
     check: (p) => {
       if (p.age < 18) return { status: "no", reason: "You must be over 18." };
       if (p.stage === "existing") return { status: "no", reason: "PMEGP is only for setting up a new unit." };
@@ -155,7 +163,8 @@ export const SCHEMES: Scheme[] = [
     summary: "Bank loans of ₹10 lakh to ₹1 crore for SC, ST and women entrepreneurs starting a new business.",
     benefits: ["Loan of ₹10 lakh to ₹1 crore", "For a first (greenfield) enterprise", "Handholding support through Stand-Up Mitra"],
     documents: ["Aadhaar and PAN", "Caste certificate (for SC/ST)", "Project report", "Address proof of the business"],
-    apply: { url: "https://www.standupmitra.in", how: "Apply on the Stand-Up Mitra portal or at a bank branch." },
+    apply: { url: "https://www.standupmitra.in/Login/Register", how: "Apply on the Stand-Up Mitra portal or at a bank branch." },
+    infoUrl: "https://www.myscheme.gov.in/schemes/sui",
     check: (p) => {
       if (p.social !== "sc" && p.social !== "st" && p.gender !== "female")
         return { status: "no", reason: "Only for SC or ST entrepreneurs and women." };
@@ -173,7 +182,7 @@ export const SCHEMES: Scheme[] = [
     summary: "Free, online MSME registration that gives your business an official identity. Banks and many schemes ask for it.",
     benefits: ["Free, paperless, with just Aadhaar", "Udyam certificate for your business", "Makes loans, tenders and other schemes easier"],
     documents: ["Aadhaar", "PAN (needed for some businesses)", "Bank account details"],
-    apply: { url: "https://udyamregistration.gov.in", how: "Register yourself online. It's free, so don't pay an agent." },
+    apply: { url: "https://udyamregistration.gov.in/", how: "Register yourself online. It's free, so don't pay an agent." },
     check: () => ({ status: "match", reason: "Every working artisan can register. Do this first." }),
   },
 ];

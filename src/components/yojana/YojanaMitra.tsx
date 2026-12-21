@@ -256,11 +256,20 @@ export function YojanaMitra() {
                       <span>
                         <strong>How to apply:</strong> {scheme.apply.how} <em>By {scheme.by}.</em>
                       </span>
-                      <Button asChild size="sm" className="shrink-0">
-                        <a href={scheme.apply.url} target="_blank" rel="noopener noreferrer">
-                          Official website <ExternalLink />
-                        </a>
-                      </Button>
+                      <div className="flex shrink-0 flex-wrap gap-2">
+                        {scheme.infoUrl && (
+                          <Button asChild size="sm" variant="outline" className="bg-background">
+                            <a href={scheme.infoUrl} target="_blank" rel="noopener noreferrer">
+                              Details on myScheme <ExternalLink />
+                            </a>
+                          </Button>
+                        )}
+                        <Button asChild size="sm">
+                          <a href={scheme.apply.url} target="_blank" rel="noopener noreferrer">
+                            Apply on official site <ExternalLink />
+                          </a>
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 )}
