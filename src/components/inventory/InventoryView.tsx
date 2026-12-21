@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Archive, Boxes, Eye, FileText, Loader2, Package, Search, Send, Sparkles, Store, Volume2 } from "lucide-react";
+import { AlertTriangle, Archive, Boxes, Eye, FileText, IndianRupee, Loader2, Package, Search, Send, Sparkles, Store, Volume2 } from "lucide-react";
 import { ProductImage } from "@/components/marketplace/ProductImage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { useSpeechSynthesis } from "@/hooks/use-speech-synthesis";
 import { toast } from "@/hooks/use-toast";
+import { postJson } from "@/lib/client-api";
+import { InstagramPanel } from "./InstagramPanel";
 import { formatPrice } from "@/lib/format";
 import type { Product, ProductStatus, ProductUpdate } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -33,10 +35,12 @@ export function InventoryView({
   initialProducts,
   initialTab,
   initialOpen,
+  instagramConnected,
 }: {
   initialProducts: Product[];
   initialTab: ProductStatus;
   initialOpen: string | null;
+  instagramConnected: boolean;
 }) {
   const router = useRouter();
   const [products, setProducts] = useState(initialProducts);
@@ -215,6 +219,23 @@ export function InventoryView({
               <DialogDescription>Product details and listing status</DialogDescription>
             </DialogHeader>
             <ProductDetailBody product={open} />
+            {open.status !== "archived" && (
+              <div className="grid gap-4 md:grid-cols-[1fr_1.4fr]">
+                <RecordSale
+                  product={open}
+                  onSold={(stock) => {
+                    setProducts((list) => list.map((p) => (p.id === open.id ? { ...p, stock } : p)));
+                    router.refresh();
+                  }}
+                />
+                <InstagramPanel
+                  key={open.id}
+                  product={open}
+                  connected={instagramConnected}
+                  onPosted={(updated) => setProducts((list) => list.map((p) => (p.id === updated.id ? updated : p)))}
+                />
+              </div>
+            )}
             <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
               {open.status === "published" && (
                 <Button asChild variant="outline">
@@ -243,6 +264,59 @@ export function InventoryView({
         )}
       </Dialog>
     </div>
+  );
+}
+
+/** Sells some units: lowers stock and adds the sale to the Digital Khata. */
+function RecordSale({ product, onSold }: { product: Product; onSold: (stock: number) => void }) {
+  const [quantity, setQuantity] = useState("1");
+  const [saving, setSaving] = useState(false);
+  const q = Math.max(1, Math.round(Number(quantity) || 1));
+
+  async function sell() {
+    setSaving(true);
+    try {
+      const { stock } = await postJson<{ stock: number }>(`/api/products/${product.id}/sale`, {
+        amount: product.price * q,
+        quantity: q,
+        category: "marketplace",
+        note: "Recorded from inventory",
+      });
+      onSold(stock);
+      setQuantity("1");
+      toast({ title: "Sale recorded in your khata", description: `${stock} left in stock.`, variant: "success" });
+    } catch (e) {
+      toast({ title: "Couldn't record the sale", description: e instanceof Error ? e.message : undefined, variant: "error" });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="h-fit space-y-3 rounded-2xl border bg-secondary/40 p-4">
+      <h3 className="flex items-center gap-2 font-semibold">
+        <IndianRupee className="size-4 text-primary" /> Record a sale
+      </h3>
+      <p className="text-sm text-muted-foreground">Sold one offline? Stock goes down and the sale is added to your Digital Khata.</p>
+      <div className="flex items-center gap-2">
+        <Input
+          type="number"
+          min={1}
+          max={product.stock}
+          value={quantity}
+          onChange={(e) => setQuantity(e.target.value)}
+          className="w-20 bg-background"
+          aria-label="Quantity sold"
+        />
+        <Button type="button" onClick={sell} disabled={saving || product.stock < q}>
+          {saving ? <Loader2 className="animate-spin" /> : <IndianRupee />} Sold for {formatPrice(product.price * q)}
+        </Button>
+      </div>
+      {product.stock < q && <p className="text-xs text-amber-700">Only {product.stock} in stock.</p>}
+      <Link href="/digital-khata" className="inline-block text-sm font-medium text-primary underline-offset-4 hover:underline">
+        Open Digital Khata
+      </Link>
+    </section>
   );
 }
 

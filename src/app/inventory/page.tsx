@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { InventoryView } from "@/components/inventory/InventoryView";
 import { Skeleton } from "@/components/ui/skeleton";
+import { instagramConfigured } from "@/lib/instagram";
 import { listProducts } from "@/lib/store";
 import { STATUSES, type ProductStatus } from "@/lib/types";
 
@@ -13,7 +14,7 @@ async function Inventory({ searchParams }: { searchParams: Promise<Record<string
   const [params, products] = await Promise.all([searchParams, listProducts()]);
   const tab = (STATUSES as readonly string[]).includes(params.tab as string) ? (params.tab as ProductStatus) : "published";
   const open = typeof params.open === "string" ? params.open : null;
-  return <InventoryView key={`${tab}-${open}`} initialProducts={products} initialTab={tab} initialOpen={open} />;
+  return <InventoryView key={`${tab}-${open}`} initialProducts={products} initialTab={tab} initialOpen={open} instagramConnected={instagramConfigured()} />;
 }
 
 export default function InventoryPage(props: PageProps<"/inventory">) {

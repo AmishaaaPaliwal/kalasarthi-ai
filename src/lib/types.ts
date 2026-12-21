@@ -30,6 +30,7 @@ export type Product = {
   tags: string[];
   imageUrl: string;
   pricing?: Pricing;
+  instagram?: { mediaId: string; permalink?: string; postedAt: number };
   createdAt: number;
   updatedAt: number;
 };
