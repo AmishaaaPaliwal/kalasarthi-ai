@@ -1,10 +1,18 @@
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { getAuth } from "firebase-admin/auth";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { firestore } from "../firebase";
 import { DEMO_NAME, DEMO_UID, SESSION_COOKIE, SESSION_DAYS } from "./config";
+
+/**
+ * Firebase Admin Auth, loaded only when a real account is used. Keeping it out of the
+ * demo and AI code paths means those keep working even if this module can't load.
+ */
+async function adminAuth() {
+  const { getAuth } = await import("firebase-admin/auth");
+  return getAuth();
+}
 
 export type User = { uid: string; name: string; email?: string; demo: boolean };
 
@@ -36,7 +44,7 @@ function readDemoSession(value: string): User | null {
 /** Turns a Firebase ID token from the browser into a long-lived session cookie value. */
 export async function createFirebaseSession(idToken: string): Promise<string> {
   if (!firestore()) throw new Error("Firebase Admin is not configured.");
-  const auth = getAuth();
+  const auth = await adminAuth();
   const decoded = await auth.verifyIdToken(idToken);
   // Only accept a fresh sign-in, so a stolen old token can't be swapped for a session.
   if (Date.now() / 1000 - decoded.auth_time > 5 * 60) throw new Error("Sign-in is too old. Please sign in again.");
@@ -50,7 +58,7 @@ export async function getUser(): Promise<User | null> {
   if (value.startsWith("demo.")) return readDemoSession(value);
   if (!firestore()) return null;
   try {
-    const t = await getAuth().verifySessionCookie(value);
+    const t = await (await adminAuth()).verifySessionCookie(value);
     return { uid: t.uid, name: (t.name as string) || t.email?.split("@")[0] || "Artisan", email: t.email, demo: false };
   } catch {
     return null;

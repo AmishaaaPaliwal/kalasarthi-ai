@@ -1,10 +1,8 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BookOpenText, Landmark, Mic, ShoppingBag, Sparkles } from "lucide-react";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { Logo } from "@/components/icons";
-import { demoLoginEnabled } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -14,15 +12,10 @@ const highlights = [
   { icon: Landmark, text: "Yojana Mitra: find schemes and loans you qualify for" },
 ];
 
-/** Only same-site paths, so the login page can't be used to send people elsewhere. */
-const safeNext = (v: unknown) => (typeof v === "string" && v.startsWith("/") && !v.startsWith("//") ? v : "/");
+// Rendered once at build time, so the sign-in options appear instantly and don't depend on a server round trip.
+const demoEnabled = process.env.DEMO_LOGIN !== "off";
 
-async function Form({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
-  const next = safeNext((await searchParams).next);
-  return <LoginForm next={next} demoEnabled={demoLoginEnabled()} />;
-}
-
-export default function LoginPage(props: PageProps<"/login">) {
+export default function LoginPage() {
   return (
     // Covers the app shell, so sign-in is a page of its own.
     <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
@@ -61,9 +54,7 @@ export default function LoginPage(props: PageProps<"/login">) {
             <Sparkles className="size-5 text-primary" /> Welcome
           </h2>
           <p className="mb-6 text-sm text-muted-foreground">Sign in or create a free account.</p>
-          <Suspense fallback={<div className="h-80" />}>
-            <Form searchParams={props.searchParams} />
-          </Suspense>
+          <LoginForm demoEnabled={demoEnabled} />
         </section>
       </div>
     </div>

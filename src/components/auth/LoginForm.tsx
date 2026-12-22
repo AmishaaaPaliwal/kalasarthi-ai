@@ -39,7 +39,10 @@ function GoogleMark() {
   );
 }
 
-export function LoginForm({ next, demoEnabled }: { next: string; demoEnabled: boolean }) {
+/** Only same-site paths, so the login page can't be used to send people elsewhere. */
+const safeNext = (v: string | null) => (v && v.startsWith("/") && !v.startsWith("//") ? v : "/");
+
+export function LoginForm({ demoEnabled }: { demoEnabled: boolean }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -48,7 +51,7 @@ export function LoginForm({ next, demoEnabled }: { next: string; demoEnabled: bo
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const done = () => window.location.assign(next);
+  const done = () => window.location.assign(safeNext(new URLSearchParams(window.location.search).get("next")));
 
   /** Swaps the Firebase sign-in for our own httpOnly session cookie. */
   async function startSession(idToken: string) {
@@ -95,13 +98,6 @@ export function LoginForm({ next, demoEnabled }: { next: string; demoEnabled: bo
       const { GoogleAuthProvider, signInWithPopup } = await import("firebase/auth");
       const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
       await startSession(await user.getIdToken());
-      done();
-    });
-
-  const asDemo = () =>
-    run("demo", async () => {
-      const res = await fetch("/api/auth/demo", { method: "POST" });
-      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? "Couldn't open the demo.");
       done();
     });
 
@@ -196,15 +192,17 @@ export function LoginForm({ next, demoEnabled }: { next: string; demoEnabled: bo
       {notice && <p className="rounded-lg bg-secondary px-3 py-2 text-sm">{notice}</p>}
 
       {demoEnabled && (
-        <Button
-          type="button"
-          variant={firebaseAuthEnabled ? "ghost" : "default"}
-          className={cn("w-full", firebaseAuthEnabled ? "text-primary" : "h-11")}
-          onClick={asDemo}
-          disabled={!!busy}
-        >
-          {busy === "demo" ? <Loader2 className="animate-spin" /> : <Sparkles />} Try the demo account
-        </Button>
+        // A plain form post, so the demo works even before the page's JavaScript has loaded.
+        <form method="post" action="/api/auth/demo" onSubmit={() => setBusy("demo")}>
+          <Button
+            type="submit"
+            variant={firebaseAuthEnabled ? "ghost" : "default"}
+            className={cn("w-full", firebaseAuthEnabled ? "text-primary" : "h-11")}
+            disabled={busy !== null && busy !== "demo"}
+          >
+            {busy === "demo" ? <Loader2 className="animate-spin" /> : <Sparkles />} Try the demo account
+          </Button>
+        </form>
       )}
     </div>
   );
