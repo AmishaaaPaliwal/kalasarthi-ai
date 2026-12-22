@@ -100,7 +100,7 @@ Voice input works in Chrome, Edge and Safari. Firefox doesn't support speech rec
 | Name | Required | What it's for |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Yes | AI features. Get one at [Google AI Studio](https://aistudio.google.com/apikey). `GOOGLE_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY` also work. |
-| `GEMINI_MODEL` | No | Text model for descriptions and stories (default `gemini-3.8-flash`). |
+| `GEMINI_MODEL` | No | Text model for descriptions and stories (default `gemini-3.5-flash-lite`, then other Flash models). |
 | `GEMINI_IMAGE_MODEL` | No | Image model for photo enhancement (default `gemini-3.1-flash-image`). |
 | `INSTAGRAM_USER_ID` | No | Instagram professional account ID, for posting directly. |
 | `INSTAGRAM_ACCESS_TOKEN` | No | Long-lived token with `instagram_business_content_publish`. |

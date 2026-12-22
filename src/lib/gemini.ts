@@ -20,12 +20,13 @@ import { CATEGORIES, type Category, type EnhancedStory, type GeneratedCopy } fro
 const chain = (preferred: string | undefined, fallbacks: string[]) =>
   [...new Set([preferred?.trim(), ...fallbacks].filter((m): m is string => !!m))];
 
+// Flash-Lite answers in a few seconds on the free tier; the bigger Flash models are tried next.
+// (gemini-2.5-flash is closed to new API keys, so it isn't listed.)
 const TEXT_MODELS = chain(process.env.GEMINI_MODEL, [
-  "gemini-3.8-flash",
-  "gemini-3.6-flash",
   "gemini-3.5-flash-lite",
+  "gemini-3.6-flash",
+  "gemini-3.8-flash",
   "gemini-3-flash-preview",
-  "gemini-2.5-flash",
 ]);
 const IMAGE_MODELS = chain(process.env.GEMINI_IMAGE_MODEL, [
   "gemini-3.1-flash-image",
@@ -111,7 +112,7 @@ function explain(err: unknown, tried: string[]): AiError {
 }
 
 /** Per-model time limit, so a slow model hands over to the next one before the server's own limit. */
-const TIME_LIMIT_MS = { text: 20_000, image: 40_000 };
+const TIME_LIMIT_MS = { text: 15_000, image: 40_000 };
 /** Stop trying more models after this long in total. */
 const TOTAL_LIMIT_MS = 50_000;
 
