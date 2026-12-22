@@ -3,6 +3,9 @@ import { requireUser } from "@/lib/auth/session";
 import { aiFailure, jsonError, limited, readJson, text } from "@/lib/api";
 import { enhanceStory } from "@/lib/gemini";
 
+// AI calls can try several models; give them time before the platform cuts them off.
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   const tooMany = limited(req, "enhance-story", 10);
   if (tooMany) return tooMany;

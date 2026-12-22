@@ -4,6 +4,9 @@ import { aiFailure, jsonError, limited, readJson, text } from "@/lib/api";
 import { answerSchemeQuestion } from "@/lib/gemini";
 import { describeProfile, parseProfile, schemeFacts } from "@/lib/schemes";
 
+// AI calls can try several models; give them time before the platform cuts them off.
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   const tooMany = limited(req, "yojana", 10);
   if (tooMany) return tooMany;

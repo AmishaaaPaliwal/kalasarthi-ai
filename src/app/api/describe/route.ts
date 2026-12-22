@@ -4,6 +4,9 @@ import { aiFailure, jsonError, limited, readJson, text } from "@/lib/api";
 import { parseDataUrl, writeProductCopy } from "@/lib/gemini";
 import { IMAGE_MAX_BYTES } from "@/lib/types";
 
+// AI calls can try several models; give them time before the platform cuts them off.
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   const tooMany = limited(req, "describe", 10);
   if (tooMany) return tooMany;

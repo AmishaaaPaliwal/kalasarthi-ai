@@ -3,6 +3,7 @@ import {
   ApiError,
   GoogleGenAI,
   Modality,
+  ThinkingLevel,
   Type,
   type GenerateContentParameters,
   type GenerateContentResponse,
@@ -52,58 +53,100 @@ function gemini(): GoogleGenAI {
   return client;
 }
 
-/** True when this model simply isn't available to the key, so the next model is worth trying. */
-function modelUnavailable(err: unknown): boolean {
+/** Google's own short reason, for showing in the app (never contains the key). */
+function reason(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  // ApiError messages often embed a JSON body; pull out its "message" when there is one.
+  const inner = raw.match(/"message"\s*:\s*"([^"]+)"/)?.[1] ?? raw;
+  return inner.replace(/\s+/g, " ").slice(0, 180);
+}
+
+const isTimeout = (err: unknown) =>
+  err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError" || /aborted|timed? ?out/i.test(err.message));
+
+/**
+ * True when another model is worth trying: this one isn't available to the key, is overloaded,
+ * failed on Google's side, or took too long.
+ */
+function tryNextModel(err: unknown): boolean {
+  if (isTimeout(err)) return true;
   if (!(err instanceof ApiError)) return false;
-  if (err.status === 404) return true;
+  if (err.status === 404 || err.status >= 500) return true;
   const msg = err.message.toLowerCase();
   return (
     (err.status === 400 || err.status === 403 || err.status === 429) &&
-    /not found|not supported|is not available|no longer available|deprecated|free tier|limit: 0/.test(msg)
+    /not found|not supported|is not available|no longer available|deprecated|free tier|limit: 0|thinking|overloaded|unavailable/.test(msg)
   );
 }
 
-function explain(err: unknown): AiError {
+function explain(err: unknown, tried: string[]): AiError {
   if (err instanceof AiError) return err;
+  const why = reason(err);
+  if (isTimeout(err)) {
+    return new AiError(`The AI took too long to answer (tried ${tried.join(", ")}). Please try again.`, 504);
+  }
   if (err instanceof ApiError) {
     const msg = err.message.toLowerCase();
-    if (/api key not valid|api_key_invalid|invalid api key/.test(msg) || err.status === 401) {
+    if (/api key not valid|api_key_invalid|invalid api key|api key expired/.test(msg) || err.status === 401) {
       return new AiError(
         `The Gemini API key in ${geminiKey()?.name ?? "GEMINI_API_KEY"} was rejected. Copy it again from Google AI Studio, update it on the server and redeploy.`,
         502,
       );
     }
     if (err.status === 403) {
-      return new AiError("This Gemini API key isn't allowed to use the model. Check the key's project in Google AI Studio.", 502);
+      return new AiError(`This Gemini API key isn't allowed to use the model. Google said: ${why}`, 502);
     }
     if (err.status === 429) {
-      return new AiError("The AI is busy or the free quota is used up. Please try again in a minute.", 503);
+      return new AiError(`The AI's free quota is used up or it's busy. Please try again in a minute. Google said: ${why}`, 503);
     }
     if (err.status === 400 && /safety|blocked/.test(msg)) {
       return new AiError("The AI declined this request. Try different wording or another photo.", 422);
     }
-    if (err.status >= 500) return new AiError("The AI service had a hiccup. Please try again.", 503);
+    if (err.status >= 500) {
+      return new AiError(`Google's AI service is overloaded right now (tried ${tried.join(", ")}). Please try again in a minute.`, 503);
+    }
+    return new AiError(`The AI couldn't do this. Google said: ${why}`, 502);
   }
-  return new AiError("The AI service is unavailable right now. Please try again, or continue without it.", 502);
+  return new AiError(`The AI service is unavailable right now: ${why}`, 502);
 }
+
+/** Per-model time limit, so a slow model hands over to the next one before the server's own limit. */
+const TIME_LIMIT_MS = { text: 20_000, image: 40_000 };
+/** Stop trying more models after this long in total. */
+const TOTAL_LIMIT_MS = 50_000;
 
 async function generate(
   models: string[],
   request: Omit<GenerateContentParameters, "model">,
 ): Promise<GenerateContentResponse> {
   const ai = gemini();
+  const image = models === IMAGE_MODELS;
+  const started = Date.now();
+  const tried: string[] = [];
   let last: unknown;
   for (const model of models) {
+    const left = TOTAL_LIMIT_MS - (Date.now() - started);
+    if (left < 5_000) break;
+    tried.push(model);
     try {
-      return await ai.models.generateContent({ ...request, model });
+      return await ai.models.generateContent({
+        ...request,
+        model,
+        config: {
+          ...request.config,
+          // Gemini 3 text models think before answering; keep that short for snappy replies.
+          ...(!image && model.startsWith("gemini-3") ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
+          abortSignal: AbortSignal.timeout(Math.min(image ? TIME_LIMIT_MS.image : TIME_LIMIT_MS.text, left)),
+        },
+      });
     } catch (err) {
       last = err;
-      if (!modelUnavailable(err)) break;
-      console.warn(`Gemini model ${model} unavailable, trying the next one`);
+      console.warn(`Gemini model ${model} failed: ${reason(err)}`);
+      if (!tryNextModel(err)) break;
     }
   }
   console.error("Gemini request failed", last);
-  throw explain(last);
+  throw explain(last, tried);
 }
 
 /** Parses the model's JSON answer, tolerating a stray code fence. */

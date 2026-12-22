@@ -5,6 +5,9 @@ import { AiError, readKhataEntry } from "@/lib/gemini";
 import { EXPENSE_CATEGORIES, guessKhataDraft, SALE_CATEGORIES } from "@/lib/khata";
 
 /** Turns a spoken sentence into a ledger entry for the artisan to confirm. Falls back to simple rules without AI. */
+// AI calls can try several models; give them time before the platform cuts them off.
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   const tooMany = limited(req, "khata-parse", 15);
   if (tooMany) return tooMany;
