@@ -22,8 +22,12 @@ const chain = (preferred: string | undefined, fallbacks: string[]) =>
 
 // Flash-Lite answers in a few seconds on the free tier; the bigger Flash models are tried next.
 // (gemini-2.5-flash is closed to new API keys, so it isn't listed.)
+// Flash-Lite answers in a few seconds on the free tier. When Google reports "high demand" on one
+// model, the others (including the older 3.1 Flash-Lite) usually still have room. Models the key
+// can't use are dropped automatically (see usableModels).
 const TEXT_MODELS = chain(process.env.GEMINI_MODEL, [
   "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
   "gemini-3.6-flash",
   "gemini-3.8-flash",
   "gemini-3-flash-preview",
@@ -106,7 +110,7 @@ function explain(err: unknown, tried: string[]): AiError {
       return new AiError("The AI declined this request. Try different wording or another photo.", 422);
     }
     if (err.status >= 500) {
-      return new AiError(`Google's AI service is overloaded right now (tried ${tried.join(", ")}). Please try again in a minute.`, 503);
+      return new AiError("Google's AI is very busy right now (a temporary rush on their free models). Please try again in a minute.", 503);
     }
     return new AiError(`The AI couldn't do this. Google said: ${why}`, 502);
   }
@@ -114,7 +118,7 @@ function explain(err: unknown, tried: string[]): AiError {
 }
 
 /** Per-model time limit, so a slow model hands over to the next one before the server's own limit. */
-const TIME_LIMIT_MS = { text: 15_000, image: 40_000 };
+const TIME_LIMIT_MS = { text: 12_000, image: 40_000 };
 /** Stop trying more models after this long in total. */
 const TOTAL_LIMIT_MS = 50_000;
 
