@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { BookOpenText, Landmark, Mic, ShoppingBag, Sparkles } from "lucide-react";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { authEnabled } from "@/lib/auth/config";
 import { Logo } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -16,6 +18,8 @@ const highlights = [
 const demoEnabled = process.env.DEMO_LOGIN !== "off";
 
 export default function LoginPage() {
+  // While sign-in is off there is nothing to log in to.
+  if (!authEnabled) redirect("/");
   return (
     // Covers the app shell, so sign-in is a page of its own.
     <div className="fixed inset-0 z-50 overflow-y-auto bg-background">

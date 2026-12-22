@@ -10,6 +10,12 @@ export const firebaseWebConfig = {
 /** True when real accounts (Google and email sign-in) are set up. Otherwise only the demo account exists. */
 export const firebaseAuthEnabled = !!(firebaseWebConfig.apiKey && firebaseWebConfig.authDomain && firebaseWebConfig.projectId);
 
+/**
+ * Sign-in is off for now: everyone uses the shared demo account and no page asks to log in.
+ * Set NEXT_PUBLIC_AUTH_ENABLED=on (and redeploy) to bring back the login page and per-artisan data.
+ */
+export const authEnabled = process.env.NEXT_PUBLIC_AUTH_ENABLED === "on";
+
 export const SESSION_COOKIE = "ks_session";
 export const SESSION_DAYS = 5;
 

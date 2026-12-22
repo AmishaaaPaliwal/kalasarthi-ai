@@ -2,11 +2,22 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { authEnabled } from "@/lib/auth/config";
 import { getUser } from "@/lib/auth/session";
 import { SignOutButton } from "./SignOutButton";
 
 /** The signed-in artisan's name and a sign-out button, or a sign-in link. */
 export async function UserMenu() {
+  if (!authEnabled) {
+    return (
+      <span
+        className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary"
+        title="Everyone uses the same demo account, so anything you add is visible to other visitors."
+      >
+        Demo account
+      </span>
+    );
+  }
   await connection();
   const user = await getUser();
   if (!user) {

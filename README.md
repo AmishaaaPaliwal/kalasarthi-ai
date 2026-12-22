@@ -23,7 +23,7 @@ KalaSarthi began as a team hackathon project. This repository is a rebuilt, focu
 
 **Marketplace.** Buyers browse published products by category, search and sort them, and open a product page with the maker's story, which they can also listen to.
 
-**Accounts.** Sign in with Google or email and password (Firebase Authentication), or try the shared demo account. Each artisan sees and edits only their own products and khata; the marketplace stays public.
+**Accounts (switched off for now).** Right now everyone uses one shared demo account and no page asks to sign in. Sign-in with Google or email and password (Firebase Authentication) is built in: set `NEXT_PUBLIC_AUTH_ENABLED=on` and redeploy to turn it on. Each artisan then sees and edits only their own products and khata; the marketplace stays public.
 
 ## Architecture
 
@@ -110,6 +110,7 @@ Voice input works in Chrome, Edge and Safari. Firefox doesn't support speech rec
 | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | For accounts | e.g. `your-project.firebaseapp.com` |
 | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | For accounts | Firebase project ID. |
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | For accounts | Firebase web app ID. |
+| `NEXT_PUBLIC_AUTH_ENABLED` | No | Set to `on` to require sign-in. Off by default, so everyone uses the demo account. |
 | `AUTH_SECRET` | Recommended | Long random string that signs the demo-account cookie. |
 | `DEMO_LOGIN` | No | Set to `off` to hide the demo account. |
 | `FIREBASE_PROJECT_ID` | For accounts | Firestore project for saved listings, and to verify sign-ins. |
@@ -127,6 +128,8 @@ All keys are server-side only. Nothing secret uses the `NEXT_PUBLIC_` prefix, so
 If an AI button shows "GEMINI_API_KEY is missing" or "the key was rejected", fix the variable in Vercel and redeploy: environment variable changes only apply to new deployments.
 
 ### Turning on accounts
+
+Set `NEXT_PUBLIC_AUTH_ENABLED=on`, then:
 
 1. In the [Firebase console](https://console.firebase.google.com), create a project, add a **Web app**, and copy its config into the four `NEXT_PUBLIC_FIREBASE_*` variables.
 2. Under **Authentication → Sign-in method**, enable **Google** and **Email/Password**.
