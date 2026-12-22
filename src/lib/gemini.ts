@@ -116,38 +116,98 @@ const TIME_LIMIT_MS = { text: 15_000, image: 40_000 };
 /** Stop trying more models after this long in total. */
 const TOTAL_LIMIT_MS = 50_000;
 
-async function generate(
-  models: string[],
-  request: Omit<GenerateContentParameters, "model">,
-): Promise<GenerateContentResponse> {
+type ModelKind = "text" | "image";
+
+let modelList: { at: number; names: Promise<Set<string> | null> } | null = null;
+
+/**
+ * The models this API key can call generateContent on, cached for 10 minutes.
+ * null when the list can't be fetched; then every model in the chain is tried.
+ */
+function listedModels(ai: GoogleGenAI): Promise<Set<string> | null> {
+  if (modelList && Date.now() - modelList.at < 10 * 60_000) return modelList.names;
+  const names = (async () => {
+    try {
+      const found = new Set<string>();
+      const pager = await ai.models.list({ config: { pageSize: 1000 } });
+      for await (const m of pager) {
+        if (m.name && (!m.supportedActions || m.supportedActions.includes("generateContent"))) {
+          found.add(m.name.replace(/^models\//, ""));
+        }
+      }
+      return found.size ? found : null;
+    } catch (err) {
+      console.warn("Couldn't list Gemini models:", reason(err));
+      modelList = null;
+      return null;
+    }
+  })();
+  modelList = { at: Date.now(), names };
+  return names;
+}
+
+/** The preferred models for this kind of task that the key actually has, in order. */
+export async function usableModels(kind: ModelKind): Promise<string[]> {
+  const chainFor = kind === "image" ? IMAGE_MODELS : TEXT_MODELS;
+  const listed = await listedModels(gemini());
+  if (!listed) return chainFor;
+  const usable = chainFor.filter((m) => listed.has(m));
+  if (usable.length) return usable;
+  // None of ours exist for this key: fall back to any Flash model it has.
+  const pattern = kind === "image" ? /^gemini-.*flash.*image/ : /^gemini-[\d.]+-flash(-lite)?$/;
+  return [...listed].filter((m) => pattern.test(m)).sort().reverse().slice(0, 3);
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const isBusy = (err: unknown) => err instanceof ApiError && (err.status === 429 || err.status === 503);
+
+async function generate(kind: ModelKind, request: Omit<GenerateContentParameters, "model">): Promise<GenerateContentResponse> {
   const ai = gemini();
-  const image = models === IMAGE_MODELS;
+  const models = await usableModels(kind);
+  if (!models.length) throw new AiError("This Gemini API key has no models available for this task.", 502);
+  const image = kind === "image";
   const started = Date.now();
   const tried: string[] = [];
+  // The most useful failure: a "model not found" only matters if nothing else went wrong.
+  let worst: unknown;
   let last: unknown;
+  const note = (err: unknown) => {
+    last = err;
+    const notFound = err instanceof ApiError && err.status === 404;
+    if (!worst || (!notFound && worst instanceof ApiError && worst.status === 404)) worst = err;
+  };
+
   for (const model of models) {
-    const left = TOTAL_LIMIT_MS - (Date.now() - started);
-    if (left < 5_000) break;
     tried.push(model);
-    try {
-      return await ai.models.generateContent({
-        ...request,
-        model,
-        config: {
-          ...request.config,
-          // Gemini 3 text models think before answering; keep that short for snappy replies.
-          ...(!image && model.startsWith("gemini-3") ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
-          abortSignal: AbortSignal.timeout(Math.min(image ? TIME_LIMIT_MS.image : TIME_LIMIT_MS.text, left)),
-        },
-      });
-    } catch (err) {
-      last = err;
-      console.warn(`Gemini model ${model} failed: ${reason(err)}`);
-      if (!tryNextModel(err)) break;
+    // One quick retry on the same model when it's rate-limited or overloaded for a moment.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const left = TOTAL_LIMIT_MS - (Date.now() - started);
+      if (left < 5_000) break;
+      try {
+        return await ai.models.generateContent({
+          ...request,
+          model,
+          config: {
+            ...request.config,
+            // Gemini 3 text models think before answering; keep that short for snappy replies.
+            ...(!image && model.startsWith("gemini-3") ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
+            abortSignal: AbortSignal.timeout(Math.min(image ? TIME_LIMIT_MS.image : TIME_LIMIT_MS.text, left)),
+          },
+        });
+      } catch (err) {
+        note(err);
+        console.warn(`Gemini model ${model} failed (attempt ${attempt + 1}): ${reason(err)}`);
+        if (isBusy(err) && attempt === 0) {
+          await sleep(1500);
+          continue;
+        }
+        break;
+      }
     }
+    if (!tryNextModel(last) && !isBusy(last)) break;
   }
-  console.error("Gemini request failed", last);
-  throw explain(last, tried);
+  console.error("Gemini request failed", worst);
+  throw explain(worst, tried);
 }
 
 /** Parses the model's JSON answer, tolerating a stray code fence. */
@@ -175,7 +235,7 @@ export function parseDataUrl(url: unknown): ImageInput | null {
  * The prompt keeps the product itself unchanged so the listing stays honest.
  */
 export async function enhanceProductImage(image: ImageInput): Promise<string> {
-  const res = await generate(IMAGE_MODELS, {
+  const res = await generate("image", {
     contents: [
       {
         role: "user",
@@ -213,7 +273,7 @@ const storySchema = {
 };
 
 export async function enhanceStory(story: string, craft: string): Promise<EnhancedStory> {
-  const res = await generate(TEXT_MODELS, {
+  const res = await generate("text", {
     contents: [
       {
         role: "user",
@@ -277,7 +337,7 @@ export async function writeProductCopy(input: DescribeInput): Promise<GeneratedC
     `Artisan's story: ${input.story || "none"}`,
   ].join("\n");
 
-  const res = await generate(TEXT_MODELS, {
+  const res = await generate("text", {
     contents: [{ role: "user", parts: [{ inlineData: input.image }, { text: prompt }] }],
     config: { responseMimeType: "application/json", responseSchema: copySchema, temperature: 0.7 },
   });
@@ -313,7 +373,7 @@ export async function readKhataEntry(
   sentence: string,
   categories: { sale: readonly string[]; expense: readonly string[] },
 ): Promise<KhataDraft> {
-  const res = await generate(TEXT_MODELS, {
+  const res = await generate("text", {
     contents: [
       {
         role: "user",
@@ -355,7 +415,7 @@ export async function answerSchemeQuestion(input: {
   profile: string;
   facts: string;
 }): Promise<string> {
-  const res = await generate(TEXT_MODELS, {
+  const res = await generate("text", {
     contents: [
       {
         role: "user",
@@ -407,7 +467,7 @@ export async function writeInstagramCaption(input: {
       : input.language === "both"
         ? "Write it in English first, then a short Hindi (Devanagari) version below."
         : "Write it in English.";
-  const res = await generate(TEXT_MODELS, {
+  const res = await generate("text", {
     contents: [
       {
         role: "user",
