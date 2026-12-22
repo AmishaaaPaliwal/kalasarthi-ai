@@ -1,4 +1,4 @@
-import { BookOpenText, Boxes, Landmark, LayoutDashboard, ShoppingBag, Sparkles, type LucideIcon } from "lucide-react";
+import { BookOpenText, Boxes, Landmark, LayoutDashboard, Megaphone, ShoppingBag, Sparkles, type LucideIcon } from "lucide-react";
 
 export type NavItem = {
   label: string;
@@ -25,6 +25,12 @@ export const navItems: NavItem[] = [
     description: "Track stock, publish drafts and archive old products.",
     path: "/inventory",
     icon: Boxes,
+  },
+  {
+    label: "Marketing",
+    description: "AI drafts Instagram posts; nothing goes out until you approve it.",
+    path: "/marketing",
+    icon: Megaphone,
   },
   {
     label: "Digital Khata",

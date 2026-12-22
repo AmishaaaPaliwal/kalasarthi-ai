@@ -10,6 +10,7 @@ import {
 } from "@google/genai";
 import { geminiKey } from "./ai-key";
 import type { KhataDraft } from "./khata";
+import type { DraftCopy } from "./marketing";
 import { CATEGORIES, type Category, type EnhancedStory, type GeneratedCopy } from "./types";
 
 /**
@@ -507,4 +508,112 @@ export async function writeInstagramCaption(input: {
   const caption = res.text?.trim();
   if (!caption) throw new AiError("The AI returned an empty caption. Please try again.", 502);
   return caption.slice(0, 2200);
+}
+
+// ---------- 7. Marketing assistant: promotional post drafts ----------
+
+const promoSchema = {
+  type: Type.OBJECT,
+  properties: {
+    drafts: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          productId: { type: Type.STRING, description: "id of the product this post is about, from the list" },
+          headline: { type: Type.STRING, description: "Short title for the artisan's inbox, max 8 words" },
+          caption: { type: Type.STRING, description: "The full Instagram caption" },
+          offerPercent: { type: Type.INTEGER, description: "Discount percent mentioned in the caption, or 0 for none" },
+        },
+        required: ["productId", "headline", "caption", "offerPercent"],
+      },
+    },
+  },
+  required: ["drafts"],
+};
+
+export type PromoProduct = {
+  id: string;
+  name: string;
+  price: number;
+  stock: number;
+  craft: string;
+  region: string;
+  artisanName: string;
+  description: string;
+  tags: string[];
+  /** Why the assistant suggests promoting it, when it isn't the artisan's own request. */
+  why?: string;
+};
+
+/**
+ * Writes Instagram post drafts. With `request`, the artisan described the post they want and the model
+ * picks the matching product(s); without it, it writes one post per product using each `why`.
+ */
+export async function writePromotions(input: {
+  products: PromoProduct[];
+  request?: string;
+  language: "en" | "hi" | "both";
+}): Promise<DraftCopy[]> {
+  const lang =
+    input.language === "hi"
+      ? "Write captions in Hindi (Devanagari)."
+      : input.language === "both"
+        ? "Write each caption in English first, then a short Hindi (Devanagari) version below it."
+        : "Write captions in English.";
+  const list = input.products
+    .map(
+      (p) =>
+        `- id=${p.id} | ${p.name} | ₹${p.price} | ${p.stock} in stock | ${p.craft || "craft n/a"}, ${p.region || "region n/a"} | by ${p.artisanName || "n/a"} | ${p.description.slice(0, 200)} | tags: ${p.tags.join(", ")}${p.why ? ` | promote because: ${p.why}` : ""}`,
+    )
+    .join("\n");
+  const task = input.request
+    ? [
+        `The artisan asked for this post (it may be Hindi, English or Hinglish): "${input.request}"`,
+        "Pick the product(s) from the list it is about (usually one; at most 3) and write one post per product.",
+        "If they mention a sale or discount, use exactly that percent; never invent one they didn't ask for.",
+      ].join("\n")
+    : "Write one post for each product below, using its 'promote because' reason as the angle. Don't add discounts.";
+
+  const res = await generate("text", {
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            text: [
+              "You are the marketing assistant for an Indian artisan who sells handmade products.",
+              task,
+              lang,
+              "Each caption: a hook line, 2-3 short lines about the craft and maker, the price (and offer price if there's a discount),",
+              "'DM to order', 2-4 fitting emojis, then 8-12 hashtags including #handmade #madeinindia.",
+              "Use only facts from the list. Never invent awards, sizes, delivery promises or deadlines the artisan didn't give.",
+              "Plain text, no markdown.",
+              "",
+              "Products:",
+              list,
+            ].join("\n"),
+          },
+        ],
+      },
+    ],
+    config: { responseMimeType: "application/json", responseSchema: promoSchema, temperature: 0.8 },
+  });
+  const ids = new Set(input.products.map((p) => p.id));
+  const drafts = (parseJson<{ drafts: DraftCopy[] }>(res.text).drafts ?? [])
+    .filter((d) => d && ids.has(d.productId) && typeof d.caption === "string" && d.caption.trim())
+    .slice(0, 3)
+    .map((d) => ({
+      productId: d.productId,
+      headline: (d.headline || "").slice(0, 80),
+      caption: d.caption.slice(0, 2200),
+      ...(d.offerPercent && d.offerPercent > 0 && d.offerPercent < 90 ? { offerPercent: Math.round(d.offerPercent) } : {}),
+    }));
+  if (!drafts.length) {
+    throw new AiError(
+      input.request ? "I couldn't tell which product you mean. Try naming it, like “Diwali sale on my blue pottery vase”." : "The AI didn't write any posts. Please try again.",
+      422,
+    );
+  }
+  return drafts;
 }

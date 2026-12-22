@@ -67,3 +67,15 @@ export async function postPhoto(imageUrl: string, caption: string): Promise<{ me
     .catch(() => undefined);
   return { mediaId, permalink };
 }
+
+/** A public JPEG link to a product photo that Instagram's servers can download, or null if there isn't one. */
+export function publicImageUrl(req: Request, id: string, imageUrl: string): string | null {
+  if (/^https?:\/\//.test(imageUrl)) {
+    const url = new URL(imageUrl);
+    if (url.hostname === "images.unsplash.com") url.searchParams.set("fm", "jpg");
+    return url.toString();
+  }
+  if (!imageUrl.startsWith("data:image/jpeg")) return null;
+  const origin = process.env.PUBLIC_APP_URL?.replace(/\/$/, "") || new URL(req.url).origin;
+  return `${origin}/api/products/${id}/image`;
+}

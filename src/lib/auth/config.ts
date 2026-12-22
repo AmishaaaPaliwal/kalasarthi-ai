@@ -24,4 +24,4 @@ export const DEMO_UID = "demo";
 export const DEMO_NAME = "Demo Artisan";
 
 /** Pages that need a signed-in artisan. The marketplace stays public. */
-export const PROTECTED_PATHS = ["/", "/smart-product-creator", "/inventory", "/digital-khata", "/yojana-mitra"];
+export const PROTECTED_PATHS = ["/", "/smart-product-creator", "/inventory", "/digital-khata", "/yojana-mitra", "/marketing"];

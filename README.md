@@ -15,7 +15,11 @@ KalaSarthi began as a team hackathon project. This repository is a rebuilt, focu
 
 **Inventory.** Stats for products, stock, low stock and drafts. Published, Drafts and Archived tabs, inline stock editing, and a product view where you can publish, unpublish, archive, listen to the story, record an offline sale and post to Instagram.
 
+**Theme.** Light (cream and terracotta) and a warm dark brown theme, switched from the header and remembered on the device.
+
 **Post to Instagram.** Write a caption by hand or let Gemini write one in English, Hindi or both, then post the photo straight to a connected Instagram professional account through the Instagram Graph API. Without a connected account, a share kit copies the caption, downloads the photo and opens the phone's share sheet.
+
+**Marketing assistant with an approval inbox.** Say or type an idea such as “Diwali sale, 10% off on my blue pottery” (Hindi or English) and Gemini picks the matching product and drafts an Instagram post in English, Hindi or both. *Suggest posts for me* looks at the shop and the khata and drafts posts for new products nobody has seen, pieces that are nearly sold out, and items with no sale in 30 days. Nothing goes out on its own: every draft waits in an inbox where the artisan can edit, approve or decline it. Just before posting, the draft is checked again against the live product (still listed, in stock, price unchanged, any offer still above cost), and a history shows what was approved, posted or declined and when. If AI is busy, a plain caption built from the listing is used instead.
 
 **Digital Khata.** A sales and expense ledger. Say “आज दो फूलदान 1500 में बेचे” or “spent 400 on clay” and Gemini fills in the entry (simple rules take over if AI is unavailable). Selling a listed product lowers its stock. Monthly sales, expenses, profit and top seller, a six-month chart, and a CSV download to show a bank.
 
@@ -40,7 +44,7 @@ flowchart LR
     Pages["Server components<br/>Dashboard, Inventory, Khata, Marketplace"]
     API["Route handlers /api/*<br/>session check, owner check,<br/>validation, rate limit"]
     AI["lib/gemini.ts<br/>model fallback, clear errors"]
-    Store["lib/store.ts, lib/khata-store.ts<br/>Firestore or in-memory demo"]
+    Store["lib/store.ts, khata-store.ts, marketing-store.ts<br/>Firestore or in-memory demo"]
   end
 
   Gemini[("Google Gemini API<br/>text + image models")]
@@ -151,6 +155,7 @@ src/
     inventory/page.tsx                    inventory management
     digital-khata/page.tsx                sales and expense ledger
     yojana-mitra/page.tsx                 government scheme finder and Q&A
+    marketing/page.tsx                    marketing assistant and approval inbox
     marketplace/page.tsx                  marketplace with search and filters
     marketplace/products/[id]/page.tsx    product page
     api/enhance-image/route.ts            AI photo enhancement
@@ -174,7 +179,7 @@ src/
     marketplace/                          MarketplaceView, ProductCard
     ui/                                   shadcn/ui components
   hooks/                                  speech recognition, speech synthesis, toasts
-  lib/                                    auth (sessions), stores (Firestore or demo), Gemini client, schemes, khata
+  lib/                                    auth (sessions), stores (Firestore or demo), Gemini client, schemes, khata, marketing
   proxy.ts                                redirects signed-out visitors to /login
 ```
 
