@@ -73,7 +73,7 @@ export default function Dashboard() {
           </p>
           <div className="rounded-2xl bg-accent p-5 text-accent-foreground">
             <p className="font-semibold">
-              From your hands to every buyer, <mark className="rounded bg-amber-100 px-1 text-primary">without typing</mark> a word.
+              From your hands to every buyer, <mark className="rounded bg-amber-100 px-1 text-primary dark:bg-amber-900/40">without typing</mark> a word.
             </p>
             <p className="mt-1 text-sm opacity-80">Record your story by voice, and AI does the writing.</p>
           </div>

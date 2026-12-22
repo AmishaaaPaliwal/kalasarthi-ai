@@ -6,7 +6,7 @@ export function AiSetupNotice() {
   const found = geminiKey();
   if (found && !found.name.startsWith("NEXT_PUBLIC_")) return null;
   return (
-    <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+    <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-100">
       <KeyRound className="mt-0.5 size-5 shrink-0" />
       {found ? (
         <p>

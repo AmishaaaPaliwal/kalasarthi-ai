@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { UserMenu } from "@/components/auth/UserMenu";
+import { themeScript } from "@/components/ThemeToggle";
 import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Sans, Playfair_Display } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
@@ -22,11 +23,22 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: "#E07258" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FCF7F2" },
+    { media: "(prefers-color-scheme: dark)", color: "#1C1612" },
+  ],
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable} ${notoDevanagari.variable}`}>
+    <html lang="en" className={`${inter.variable} ${playfair.variable} ${notoDevanagari.variable}`}
+      // The theme script adds the "dark" class before React loads.
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="font-body antialiased">
         <AppShell
           userMenu={

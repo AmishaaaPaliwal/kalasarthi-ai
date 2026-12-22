@@ -48,7 +48,7 @@ const LOAN_OPTIONS = [
 
 const verdictStyle: Record<Verdict["status"], { label: string; className: string; icon: typeof CheckCircle2 }> = {
   match: { label: "Looks like a match", className: "bg-primary text-primary-foreground", icon: CheckCircle2 },
-  check: { label: "Check one thing", className: "bg-amber-100 text-amber-900", icon: AlertTriangle },
+  check: { label: "Check one thing", className: "bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100", icon: AlertTriangle },
   no: { label: "Not for you now", className: "bg-secondary text-muted-foreground", icon: XCircle },
 };
 
@@ -342,7 +342,7 @@ export function YojanaMitra() {
             </button>
           ))}
         </div>
-        {recognition.error && <p className="mt-2 text-sm text-red-700">{recognition.error}</p>}
+        {recognition.error && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{recognition.error}</p>}
         <div className="mt-3">
           <InlineError message={askError} />
         </div>

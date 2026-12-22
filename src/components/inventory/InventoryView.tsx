@@ -27,7 +27,7 @@ const TABS: { status: ProductStatus; label: string; icon: typeof Store }[] = [
 
 const statusStyle: Record<ProductStatus, string> = {
   published: "bg-accent text-accent-foreground",
-  draft: "bg-amber-100 text-amber-800",
+  draft: "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-100",
   archived: "bg-secondary text-muted-foreground",
 };
 
@@ -116,7 +116,7 @@ export function InventoryView({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className={cn("rounded-2xl border bg-card p-4", s.warn && s.value > 0 && "border-amber-200 bg-amber-50")}>
+          <div key={s.label} className={cn("rounded-2xl border bg-card p-4", s.warn && s.value > 0 && "border-amber-200 bg-amber-50 dark:border-amber-800/60 dark:bg-amber-950/30")}>
             <div className="flex items-center justify-between text-sm text-muted-foreground">
               {s.label}
               <s.icon className={cn("size-4", s.warn && s.value > 0 ? "text-amber-600" : "text-primary")} />

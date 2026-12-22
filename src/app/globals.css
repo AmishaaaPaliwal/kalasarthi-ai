@@ -4,7 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Cream, terracotta and mint */
+  /* Cream, terracotta, sand and walnut */
   --background: 30 64% 97%; /* #FCF7F2 cream */
   --foreground: 21 20% 14%; /* #2A211C espresso */
   --card: 30 100% 99%;
@@ -34,6 +34,40 @@
   --sidebar-accent-foreground: 21 30% 18%;
   --sidebar-border: 30 33% 86%;
   --sidebar-ring: 12 69% 61%;
+  color-scheme: light;
+}
+
+/* Warm dark: roasted-coffee browns with the same terracotta, never cold grey or green. */
+.dark {
+  --background: 24 22% 9%; /* #1C1612 */
+  --foreground: 32 38% 90%; /* #EEE4D8 */
+  --card: 24 20% 12%;
+  --card-foreground: 32 38% 90%;
+  --popover: 24 20% 13%;
+  --popover-foreground: 32 38% 90%;
+  --primary: 13 72% 64%; /* a touch brighter terracotta for contrast */
+  --primary-foreground: 24 30% 10%;
+  --secondary: 25 18% 18%;
+  --secondary-foreground: 32 38% 88%;
+  --muted: 25 18% 18%;
+  --muted-foreground: 30 14% 66%;
+  --accent: 30 28% 22%; /* dark sand */
+  --accent-foreground: 34 52% 82%;
+  --success: 30 45% 58%; /* light walnut for contrast on dark */
+  --destructive: 0 65% 56%;
+  --destructive-foreground: 30 100% 99%;
+  --border: 25 16% 22%;
+  --input: 25 16% 26%;
+  --ring: 13 72% 64%;
+  --sidebar-background: 24 22% 11%;
+  --sidebar-foreground: 32 32% 84%;
+  --sidebar-primary: 13 72% 64%;
+  --sidebar-primary-foreground: 24 30% 10%;
+  --sidebar-accent: 25 18% 18%;
+  --sidebar-accent-foreground: 32 38% 90%;
+  --sidebar-border: 25 16% 20%;
+  --sidebar-ring: 13 72% 64%;
+  color-scheme: dark;
 }
 
 @theme inline {

@@ -15,7 +15,7 @@ export function Toaster() {
           className={cn(
             "pointer-events-auto flex items-start gap-3 rounded-xl border bg-card p-4 shadow-lg animate-in slide-in-from-top-2 fade-in",
             t.variant === "success" && "border-accent bg-accent",
-            t.variant === "error" && "border-red-200 bg-red-50",
+            t.variant === "error" && "border-red-200 bg-red-50 dark:border-red-800/60 dark:bg-red-950/60",
           )}
         >
           <div className="flex-1">

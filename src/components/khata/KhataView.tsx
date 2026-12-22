@@ -281,7 +281,7 @@ export function KhataView({ entries, products }: { entries: KhataEntry[]; produc
             <p className="mt-2 text-xs text-accent-foreground/80" lang={lang}>
               {EXAMPLES[lang]}
             </p>
-            {recognition.error && <p className="mt-2 text-sm text-red-700">{recognition.error}</p>}
+            {recognition.error && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{recognition.error}</p>}
             <div className="mt-2">
               <InlineError message={voiceError} />
             </div>
