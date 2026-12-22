@@ -48,7 +48,7 @@ flowchart LR
   end
 
   Gemini[("Google Gemini API<br/>text + image models")]
-  FS[("Cloud Firestore<br/>products, khata")]
+  FS[("Cloud Firestore<br/>products, khata, post drafts")]
   FBAuth[("Firebase Auth")]
   IG[("Instagram Graph API")]
 
