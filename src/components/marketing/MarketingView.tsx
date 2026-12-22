@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -54,6 +54,8 @@ export function MarketingView({ drafts, instagramConnected }: { drafts: InboxDra
   const pending = drafts.filter((d) => d.status === "pending");
   const history = drafts.filter((d) => d.status !== "pending");
   const [tab, setTab] = useState<"inbox" | "history">("inbox");
+  // The draft just approved: History opens with it highlighted, so the next step is obvious.
+  const [highlight, setHighlight] = useState<string | null>(null);
 
   const [lang, setLang] = useState<VoiceLang>("en-IN");
   const [captionLang, setCaptionLang] = useState<"en" | "hi" | "both">("both");
@@ -235,7 +237,15 @@ export function MarketingView({ drafts, instagramConnected }: { drafts: InboxDra
           pending.length ? (
             <div className="space-y-4">
               {pending.map((d) => (
-                <DraftCard key={d.id} draft={d} instagramConnected={instagramConnected} />
+                <DraftCard
+                  key={d.id}
+                  draft={d}
+                  instagramConnected={instagramConnected}
+                  onApproved={() => {
+                    setHighlight(d.id);
+                    setTab("history");
+                  }}
+                />
               ))}
             </div>
           ) : (
@@ -246,7 +256,7 @@ export function MarketingView({ drafts, instagramConnected }: { drafts: InboxDra
         ) : history.length ? (
           <ul className="divide-y">
             {history.map((d) => (
-              <HistoryRow key={d.id} draft={d} />
+              <HistoryRow key={d.id} draft={d} highlighted={d.id === highlight} />
             ))}
           </ul>
         ) : (
@@ -257,7 +267,15 @@ export function MarketingView({ drafts, instagramConnected }: { drafts: InboxDra
   );
 }
 
-function DraftCard({ draft, instagramConnected }: { draft: InboxDraft; instagramConnected: boolean }) {
+function DraftCard({
+  draft,
+  instagramConnected,
+  onApproved,
+}: {
+  draft: InboxDraft;
+  instagramConnected: boolean;
+  onApproved: () => void;
+}) {
   const router = useRouter();
   const [caption, setCaption] = useState(draft.caption);
   const [editing, setEditing] = useState(false);
@@ -281,6 +299,7 @@ function DraftCard({ draft, instagramConnected }: { draft: InboxDraft; instagram
         throw new Error(data.error ?? `Something went wrong (error ${res.status}).`);
       }
       if (action === "edit") setEditing(false);
+      if (action === "approve") onApproved();
       toast({
         title:
           action === "approve" ? (data.posted ? "Posted to Instagram" : "Approved, ready to share") : action === "decline" ? "Draft declined" : "Caption saved",
@@ -368,9 +387,13 @@ function DraftCard({ draft, instagramConnected }: { draft: InboxDraft; instagram
   );
 }
 
-function HistoryRow({ draft }: { draft: PostDraft }) {
+function HistoryRow({ draft, highlighted }: { draft: PostDraft; highlighted: boolean }) {
   const [copied, setCopied] = useState(false);
   const style = STATUS_STYLE[draft.status];
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (highlighted) ref.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [highlighted]);
 
   async function copy() {
     await navigator.clipboard.writeText(draft.caption);
@@ -379,7 +402,20 @@ function HistoryRow({ draft }: { draft: PostDraft }) {
   }
 
   return (
-    <li className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
+    <li
+      ref={ref}
+      className={cn(
+        "flex flex-col gap-3 py-4 sm:flex-row sm:flex-wrap sm:items-center",
+        highlighted && "-mx-3 rounded-2xl bg-primary/5 px-3 ring-2 ring-primary",
+      )}
+    >
+      {highlighted && (
+        <p className="w-full text-sm font-medium text-primary">
+          {draft.status === "posted"
+            ? "Approved and posted to Instagram."
+            : "Approved. Copy the caption and download the photo, then post it from your phone."}
+        </p>
+      )}
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <div className="size-12 shrink-0 overflow-hidden rounded-lg bg-secondary">
           <ProductImage src={draft.imageUrl} alt={draft.productName} />
