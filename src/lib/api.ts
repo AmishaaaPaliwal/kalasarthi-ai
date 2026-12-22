@@ -17,7 +17,9 @@ export const text = (v: unknown, max: number) => (typeof v === "string" ? v.slic
 
 /** Turns an AI failure into a JSON error the UI can show as is. */
 export function aiFailure(err: unknown) {
-  if (err instanceof AiError) return jsonError(err.message, err.status);
+  if (err instanceof AiError) {
+    return NextResponse.json({ error: err.message, details: err.details }, { status: err.status });
+  }
   console.error("AI request failed", err);
   return jsonError("The AI service is unavailable right now. Please try again, or continue without it.", 502);
 }

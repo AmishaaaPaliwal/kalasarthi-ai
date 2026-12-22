@@ -36,6 +36,8 @@ const IMAGE_MODELS = chain(process.env.GEMINI_IMAGE_MODEL, [
 
 /** An AI failure with a message that is safe and useful to show the artisan. */
 export class AiError extends Error {
+  /** What each model answered, for debugging (sent in the JSON, not shown in the UI). */
+  details: string[] = [];
   constructor(
     message: string,
     readonly status: number,
@@ -168,6 +170,7 @@ async function generate(kind: ModelKind, request: Omit<GenerateContentParameters
   const image = kind === "image";
   const started = Date.now();
   const tried: string[] = [];
+  const details: string[] = [];
   // The most useful failure: a "model not found" only matters if nothing else went wrong.
   let worst: unknown;
   let last: unknown;
@@ -196,7 +199,9 @@ async function generate(kind: ModelKind, request: Omit<GenerateContentParameters
         });
       } catch (err) {
         note(err);
-        console.warn(`Gemini model ${model} failed (attempt ${attempt + 1}): ${reason(err)}`);
+        const line = `${model} (try ${attempt + 1}): ${err instanceof ApiError ? err.status + " " : ""}${isTimeout(err) ? "timed out" : reason(err)}`;
+        details.push(line);
+        console.warn(`Gemini ${line}`);
         if (isBusy(err) && attempt === 0) {
           await sleep(1500);
           continue;
@@ -206,8 +211,10 @@ async function generate(kind: ModelKind, request: Omit<GenerateContentParameters
     }
     if (!tryNextModel(last) && !isBusy(last)) break;
   }
-  console.error("Gemini request failed", worst);
-  throw explain(worst, tried);
+  console.error("Gemini request failed", details);
+  const error = explain(worst, tried);
+  error.details = details;
+  throw error;
 }
 
 /** Parses the model's JSON answer, tolerating a stray code fence. */
